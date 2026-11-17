@@ -8,6 +8,9 @@ jobs:
   smoke:
     name: smoke (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
     strategy:
       fail-fast: false
       matrix:
@@ -39,9 +42,29 @@ jobs:
       - name: Run smoke test
         run: python tests/smoke_test.py
 
+      - name: Print server logs (Unix)
+        if: always() && runner.os != 'Windows'
+        run: |
+          echo '===== server.log ====='
+          if [ -f server.log ]; then cat server.log; else echo '(missing)'; fi
+          echo '===== server-err.log ====='
+          if [ -f server-err.log ]; then cat server-err.log; else echo '(missing)'; fi
+
+      - name: Print server logs (Windows)
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Write-Host '===== server.log ====='
+          if (Test-Path server.log) { Get-Content -Encoding utf8 server.log } else { Write-Host '(missing)' }
+          Write-Host '===== server-err.log ====='
+          if (Test-Path server-err.log) { Get-Content -Encoding utf8 server-err.log } else { Write-Host '(missing)' }
+
   start-bat:
     name: start.bat (windows)
     runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -60,3 +83,12 @@ jobs:
         env:
           SMOKE_SERVER_WAIT: "300"
         run: python tests/smoke_test.py
+
+      - name: Print server logs (Windows)
+        if: always()
+        shell: pwsh
+        run: |
+          Write-Host '===== server.log ====='
+          if (Test-Path server.log) { Get-Content -Encoding utf8 server.log } else { Write-Host '(missing)' }
+          Write-Host '===== server-err.log ====='
+          if (Test-Path server-err.log) { Get-Content -Encoding utf8 server-err.log } else { Write-Host '(missing)' }

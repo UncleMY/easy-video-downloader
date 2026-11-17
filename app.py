@@ -1,4 +1,11 @@
 import os, re, json, time, threading, uuid, subprocess, urllib.request, sys, shutil
+
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
+
 import truststore; truststore.inject_into_ssl()
 from flask import Flask, request, jsonify
 import yt_dlp, imageio_ffmpeg
@@ -180,7 +187,8 @@ def friendly(err):
 def get_ttwid(url, fresh=False):
     with ttwid_lock:
         if not fresh and os.path.exists(TTWID_FILE):
-            return open(TTWID_FILE).read().strip()
+            with open(TTWID_FILE, encoding='utf-8') as _f:
+                return _f.read().strip()
         tt = None
         try:
             body = json.dumps({"region":"cn","aid":1768,"needFid":False,"service":"www.ixigua.com","migrate_info":{"ticket":"","source":"node"},"cbUrlProtocol":"https","union":True}).encode()
@@ -204,7 +212,9 @@ def get_ttwid(url, fresh=False):
             tt = v[0] if v else None
         if not tt: raise Exception('無法取得抖音訪客憑證，請稍後再試。')
         os.makedirs(APP_DIR, exist_ok=True)
-        open(TTWID_FILE, 'w').write(tt); return tt
+        with open(TTWID_FILE, 'w', encoding='utf-8') as _f:
+            _f.write(tt)
+        return tt
 
 def stream_to(url, fn, job, headers):
     r = urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60)
@@ -331,7 +341,7 @@ def run_job(jid):
         else:
             job.update(status='error', error=friendly(err))
 
-PAGE = open(os.path.join(APP_DIR, 'index.html'), encoding='utf8').read()
+PAGE = open(os.path.join(APP_DIR, 'index.html'), encoding='utf-8').read()
 
 def render_page():
     osname = current_os()
