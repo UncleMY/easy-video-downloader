@@ -1,0 +1,62 @@
+name: test
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    name: smoke (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Start app (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          python app.py > server.log 2>&1 &
+          echo $! > app.pid
+
+      - name: Start app (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process -FilePath "python" -ArgumentList "app.py" -WorkingDirectory "$env:GITHUB_WORKSPACE" -RedirectStandardOutput "server.log" -RedirectStandardError "server-err.log" -WindowStyle Hidden
+
+      - name: Run smoke test
+        run: python tests/smoke_test.py
+
+  start-bat:
+    name: start.bat (windows)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Launch start.bat
+        shell: pwsh
+        run: |
+          Start-Process -FilePath "cmd.exe" -ArgumentList "/c","start.bat" -WorkingDirectory "$env:GITHUB_WORKSPACE"
+
+      - name: Wait for server and run smoke test
+        env:
+          SMOKE_SERVER_WAIT: "300"
+        run: python tests/smoke_test.py

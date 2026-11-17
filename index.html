@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>影片下載器</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--text:#1d1d1f;--sub:#6e6e73;--line:#e2e2e7;--accent:#fe2c55;--ok:#1aa260;--err:#d93025;--chip:#f0f0f3}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1f1f23;--text:#f2f2f5;--sub:#9a9aa2;--line:#33333a;--chip:#2a2a30}}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang HK","PingFang TC",sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:760px;margin:0 auto;padding:40px 20px 60px}
+header{text-align:center;margin-bottom:28px}
+header h1{margin:0;font-size:30px;letter-spacing:.5px}
+header p{margin:8px 0 0;color:var(--sub);font-size:15px}
+.badges{margin-top:12px;display:flex;gap:8px;justify-content:center}
+.badge{font-size:12px;padding:4px 10px;border-radius:20px;background:var(--chip);color:var(--sub)}
+.panel{background:var(--card);border-radius:16px;padding:20px;box-shadow:0 2px 12px #0000000d}
+textarea{width:100%;height:96px;font-size:15px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);resize:vertical;font-family:inherit}
+textarea:focus{outline:none;border-color:var(--accent)}
+.row{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+select{font-size:14px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+button{font-size:15px;padding:10px 20px;border:0;border-radius:10px;cursor:pointer;font-family:inherit}
+.primary{background:var(--accent);color:#fff;font-weight:600}
+.primary:disabled{opacity:.5;cursor:default}
+.ghost{background:var(--chip);color:var(--text)}
+.small{font-size:13px;padding:6px 12px}
+.spacer{flex:1}
+.hint{color:var(--sub);font-size:13px;margin-top:10px}
+.msg{color:var(--err);font-size:13px;margin-top:8px;min-height:18px}
+.listhead{display:flex;align-items:center;margin:28px 4px 10px}
+.listhead h2{font-size:17px;margin:0}
+.job{display:flex;gap:14px;background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 6px #0000000a}
+.thumb{width:96px;height:96px;border-radius:10px;object-fit:cover;background:var(--chip);flex-shrink:0}
+.info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.title{font-weight:600;font-size:15px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{color:var(--sub);font-size:12px;margin-top:4px}
+.status{font-size:13px;margin-top:6px}
+.ok{color:var(--ok)}.err{color:var(--err)}
+.bar{height:6px;background:var(--chip);border-radius:3px;margin-top:6px;overflow:hidden}
+.bar div{height:6px;background:var(--accent);transition:width .4s}
+.acts{display:flex;gap:8px;margin-top:8px}
+.empty{text-align:center;color:var(--sub);font-size:14px;padding:24px}
+details{background:var(--card);border-radius:12px;padding:14px 16px;margin-top:10px}
+summary{cursor:pointer;font-weight:600;font-size:14px}
+details p,details li{color:var(--sub);font-size:14px;line-height:1.7}
+.section{margin-top:32px}
+.section h2{font-size:17px;margin:0 4px 10px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.step{background:var(--card);border-radius:12px;padding:14px;font-size:14px;line-height:1.6}
+.step b{display:block;color:var(--accent);margin-bottom:4px}
+footer{text-align:center;color:var(--sub);font-size:12px;margin-top:36px;line-height:1.7}
+@media (max-width:560px){.steps{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+
+<header>
+  <h1>🎬 影片下載器</h1>
+  <p>貼上影片連結，即可下載無水印影片或音訊</p>
+  <div class="badges"><span class="badge">抖音</span><span class="badge">TikTok</span><span class="badge">YouTube</span><span class="badge">Facebook</span><span class="badge">X</span></div>
+</header>
+
+<div class="panel">
+  <textarea id="u" placeholder="請貼上影片連結或完整分享文字，每行一條，可同時貼上多條。&#10;例如：https://v.douyin.com/xxxxxx/"></textarea>
+  <div class="row">
+    <select id="mode">
+      <option value="best">影片（最高畫質）</option>
+      <option value="h264">影片（QuickTime 兼容 H.264，最高 1080p）</option>
+      <option value="720">影片（720p，檔案較小）</option>
+      <option value="audio">僅音訊（MP3）</option>
+    </select>
+    <button class="ghost" onclick="pasteClip()">貼上</button>
+    <div class="spacer"></div>
+    <button class="primary" id="go" onclick="go()">開始下載</button>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="hint">儲存位置：{{SAVE_DIR}}　<a href="#" onclick="openFolder();return false">開啟資料夾</a></div>
+</div>
+
+<div class="listhead"><h2>下載記錄</h2><div class="spacer"></div><button class="ghost small" onclick="clearDone()">清除已完成</button></div>
+<div id="list"><div class="empty">尚未有下載記錄</div></div>
+
+<div class="section"><h2>使用方法</h2>
+  <div class="steps">
+    <div class="step"><b>第一步</b>在抖音、TikTok、YouTube、Facebook 或 X 按「分享」，再選「複製連結」。</div>
+    <div class="step"><b>第二步</b>將連結貼到上方輸入框，並選擇影片或音訊格式。</div>
+    <div class="step"><b>第三步</b>{{STEP3}}</div>
+  </div>
+</div>
+
+<div class="section"><h2>常見問題</h2>
+  <details><summary>下載的抖音影片會有水印嗎？</summary><p>不會。本工具下載的是抖音原始的無水印版本。</p></details>
+  <details><summary>可以下載 Facebook 或 X 的影片嗎？</summary><p>可以下載公開的影片。需要登入才能觀看的影片（例如私人或只限朋友）則無法下載。</p></details>
+  <details><summary>可以下載抖音圖集嗎？</summary><p>可以。圖集會以資料夾形式儲存，每張圖片獨立存檔。</p></details>
+  <details><summary>為甚麼部分影片無法下載？</summary><p>私密影片、已刪除的影片，以及需要登入或年齡驗證的影片均無法下載。如遇網絡問題，請稍後再試。</p></details>
+  <details><summary>會使用我的帳戶資料嗎？</summary><p>一般不會。本工具只在你的電腦上執行，以訪客身份讀取公開影片。只有當 X 帖子被標為敏感內容，而你按下「仍然下載（使用瀏覽器的 X 登入）」時，本工具才會臨時讀取你選擇的瀏覽器中 X 的登入資料（cookie），不會另行儲存。你的 X 帳號有機會因此被限制或封鎖。</p></details>
+  <details><summary>下載的影片可以作甚麼用途？</summary><p>僅限個人觀看及學習用途。轉發、重新上載或作商業用途前，請先取得原作者授權。</p></details>
+</div>
+
+<footer>影片下載器　·　僅供個人學習使用，請尊重原作者版權</footer>
+</div>
+
+<script>
+const ST={queued:'等候處理',downloading:'正在下載',converting:'正在處理檔案'};
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function dur(s){if(!s)return'';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
+function size(b){if(!b)return'';return b>1048576?(b/1048576).toFixed(1)+' MB':(b/1024).toFixed(0)+' KB'}
+async function pasteClip(){try{const t=await navigator.clipboard.readText();const u=document.getElementById('u');u.value=(u.value?u.value+'\n':'')+t}catch(e){document.getElementById('msg').textContent=PASTE_HINT}}
+async function go(){
+  const t=document.getElementById('u').value.trim(),mode=document.getElementById('mode').value,msg=document.getElementById('msg');
+  msg.textContent='';if(!t){msg.textContent='請先貼上影片連結。';return}
+  let bad=0;
+  for(const line of t.split('\n')){if(!line.trim())continue;
+    const r=await fetch('/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:line,mode})});
+    if(!r.ok)bad++;}
+  if(bad)msg.textContent=`有 ${bad} 行未能識別為影片連結，已略過。`;
+  document.getElementById('u').value='';refresh();
+}
+const OS='{{OS}}';
+const BR={{BROWSERS_JSON}};
+const PASTE_HINT={{PASTE_HINT_JSON}};
+const REVEAL_LABEL={{REVEAL_LABEL_JSON}};
+function detectBr(){
+  const allowed=new Set(BR.map(b=>b[0]));
+  const pick=id=>allowed.has(id)?id:BR[0][0];
+  const u=navigator.userAgent;
+  if(/Edg\//.test(u))return pick('edge');
+  if(/OPR\//.test(u))return pick('opera');
+  if(/Vivaldi/.test(u))return pick('vivaldi');
+  if(navigator.brave)return pick('brave');
+  if(/Firefox\//.test(u))return pick('firefox');
+  if(/Chrome\//.test(u)||/Chromium\//.test(u))return pick('chrome');
+  if(/Safari\//.test(u))return pick('safari');
+  return BR[0][0];
+}
+if(!localStorage.brManual||!BR.some(b=>b[0]===localStorage.br))localStorage.br=detectBr();
+async function retryLogin(id){const s=document.getElementById('br_'+id),b=s?s.value:BR[0][0];localStorage.br=b;await fetch(`/retry_login/${id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({browser:b})});refresh()}
+async function showActErr(r){let t='操作失敗。';try{const d=await r.json();if(d&&d.error)t=d.error}catch(e){}document.getElementById('msg').textContent=t}
+async function act(id,a){const r=await fetch(`/action/${id}/${a}`,{method:'POST'});if(!r.ok)return showActErr(r)}
+async function openFolder(){const r=await fetch('/open');if(!r.ok)return showActErr(r)}
+async function clearDone(){await fetch('/clear',{method:'POST'});refresh()}
+let hold=false;
+document.addEventListener('focusin',e=>{if(e.target.matches('#list select'))hold=true});
+document.addEventListener('focusout',e=>{if(e.target.matches('#list select'))hold=false});
+document.addEventListener('change',e=>{if(e.target.matches('#list select'))setTimeout(()=>{hold=false},300)});
+async function refresh(){
+  if(hold)return;
+  const r=await (await fetch('/jobs')).json(),el=document.getElementById('list');
+  if(!r.length){el.innerHTML='<div class="empty">尚未有下載記錄</div>';return}
+  el.innerHTML=r.map(j=>{
+    const meta=[j.platform,j.kind||'',dur(j.duration),size(j.size),j.note||''].filter(Boolean).join('　·　');
+    let st;
+    if(j.status==='done')st=`<div class="status ok">✓ 下載完成</div><div class="acts"><button class="ghost small" onclick="act('${j.id}','open')">${j.kind==='圖集'?'開啟':'播放'}</button><button class="ghost small" onclick="act('${j.id}','reveal')">${REVEAL_LABEL}</button></div>`;
+    else if(j.status==='error')st=`<div class="status err">✕ ${esc(j.error)}</div>`+(j.need_login?`<div class="acts"><select id="br_${j.id}" class="small" onchange="localStorage.br=this.value;localStorage.brManual=1">${BR.map(b=>`<option value="${b[0]}"${b[0]===(localStorage.br||BR[0][0])?' selected':''}>${b[1]}</option>`).join('')}</select><button class="ghost small" onclick="retryLogin('${j.id}')">仍然下載（使用瀏覽器的 X 登入）</button></div>`:'');
+    else st=`<div class="status">${ST[j.status]||'處理中'}${j.status==='downloading'?'　'+j.progress+'%':'…'}</div><div class="bar"><div style="width:${j.status==='converting'?100:j.progress}%"></div></div>`;
+    const img=j.thumb?`<img class="thumb" src="${esc(j.thumb)}" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`:'<div class="thumb"></div>';
+    return `<div class="job">${img}<div class="info"><div class="title">${esc(j.title||'正在讀取影片資料…')}</div><div class="meta">${esc(meta)}</div>${st}</div></div>`;
+  }).join('');
+}
+document.getElementById('u').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))go()});
+setInterval(refresh,1200);refresh();
+</script></body></html>

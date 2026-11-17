@@ -1,0 +1,10 @@
+venv/
+__pycache__/
+*.pyc
+ttwid.txt
+*cookies*.txt
+*.part
+server.log
+*backup*
+.DS_Store
+downloads
