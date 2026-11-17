@@ -58,6 +58,13 @@ def ui_strings(osname=None):
         'step3': '按「開始下載」，完成後可直接播放或在資料夾中顯示。',
     }
 
+def login_tip_code(b):
+    osname = current_os()
+    if b == 'firefox': return 'tip_firefox'
+    if osname == 'macos': return 'tip_safari_mac' if b == 'safari' else 'tip_mac_keychain'
+    if osname == 'windows': return 'tip_win'
+    return 'tip_linux'
+
 def login_tip(b):
     osname = current_os()
     n = BNAME.get(b, b)
@@ -163,25 +170,55 @@ def safe_name(t):
 def strip_ansi(err):
     return re.sub(r'\x1b\[[0-9;]*m', '', str(err))
 
-def friendly(err):
+# 錯誤訊息：保留中文 error 欄位（向後兼容），另加 error_code / error_params 供網頁翻譯
+ERR_ZH = {
+    'yt_bot': 'YouTube 暫時要求確認不是機械人，請稍後再試，或改用瀏覽器登入。',
+    'private': '此影片為私密影片，無法下載。',
+    'not_found': '影片不存在或已被刪除。',
+    'login_required': '此影片需要登入帳戶才能觀看，暫不支援。',
+    'unsupported': '暫不支援此連結，請確認是抖音、TikTok、YouTube、Facebook 或 X 的影片連結。',
+    'timeout': '網絡連線逾時，請稍後再試。',
+    'douyin_token': '無法取得抖音訪客憑證，請稍後再試。',
+    'generic': '下載失敗，請稍後再試。（技術資料：{detail}）',
+    'no_x_login': '在 {b} 找不到 X 的登入資料，請先在 {b} 登入 X 再試。',
+    'x_sensitive': '此帖子被 X 標為敏感內容，需要登入才能下載。如果還要繼續下載，你的 X 帳號有機會被封。',
+    'cookie_read': '未能讀取 {b} 的登入資料。{tip_text}（技術資料：{detail}）',
+    'file_not_found': '找不到檔案。',
+    'file_missing': '檔案不存在。',
+    'unknown_action': '未知的操作。',
+    'open_failed': '無法開啟。',
+    'folder_failed': '無法開啟資料夾。',
+    'bad_link': '未能識別連結，請貼上完整的影片網址或分享文字。',
+}
+
+def err_info(code, **params):
+    zh = ERR_ZH[code].format(**params)
+    params = {k: v for k, v in params.items() if k != 'tip_text'}
+    return dict(error=zh, error_code=code, error_params=params)
+
+def friendly_info(err):
     err = strip_ansi(err)
     e = err.lower()
     if 'confirm you' in e and 'not a bot' in e:
-        return 'YouTube 暫時要求確認不是機械人，請稍後再試，或改用瀏覽器登入。'
-    if 'private' in e or '私密' in err: return '此影片為私密影片，無法下載。'
-    if 'not available' in e or 'removed' in e or '已刪除' in err: return '影片不存在或已被刪除。'
+        return err_info('yt_bot')
+    if 'private' in e or '私密' in err: return err_info('private')
+    if 'not available' in e or 'unavailable' in e or 'removed' in e or '已刪除' in err: return err_info('not_found')
     if 'age-restricted' in e or 'age restricted' in e or 'confirm your age' in e:
-        return '此影片需要登入帳戶才能觀看，暫不支援。'
+        return err_info('login_required')
     if re.search(r'(please |you must |need(?:s|ed)? to )?(log ?in|sign in)( to (view|watch|continue|access))?', e) and 'bot' not in e:
         # only treat clear login walls, not every occurrence of "sign in"
         if any(k in e for k in ('please sign in', 'please log in', 'sign in to view', 'sign in to watch',
                                  'sign in to continue', 'sign in to access', 'login required',
                                  'log in required', 'you must sign in', 'you must log in',
                                  'need to sign in', 'need to log in', 'requires login', 'requires sign-in')):
-            return '此影片需要登入帳戶才能觀看，暫不支援。'
-    if 'unsupported url' in e: return '暫不支援此連結，請確認是抖音、TikTok 或 YouTube 的影片連結。'
-    if 'timed out' in e or 'timeout' in e or 'urlopen' in e: return '網絡連線逾時，請稍後再試。'
-    return '下載失敗，請稍後再試。（技術資料：' + err[:160] + '）'
+            return err_info('login_required')
+    if 'DOUYIN_TOKEN' in err or '抖音訪客憑證' in err: return err_info('douyin_token')
+    if 'unsupported url' in e: return err_info('unsupported')
+    if 'timed out' in e or 'timeout' in e or 'urlopen' in e: return err_info('timeout')
+    return err_info('generic', detail=err[:160])
+
+def friendly(err):
+    return friendly_info(err)['error']
 
 # ---------- 抖音 ----------
 def get_ttwid(url, fresh=False):
@@ -210,7 +247,7 @@ def get_ttwid(url, fresh=False):
                 v = [k['value'] for k in c.cookies() if k['name'] == 'ttwid']
                 b.close()
             tt = v[0] if v else None
-        if not tt: raise Exception('無法取得抖音訪客憑證，請稍後再試。')
+        if not tt: raise Exception('DOUYIN_TOKEN 無法取得抖音訪客憑證，請稍後再試。')
         os.makedirs(APP_DIR, exist_ok=True)
         with open(TTWID_FILE, 'w', encoding='utf-8') as _f:
             _f.write(tt)
@@ -257,7 +294,7 @@ def douyin_download(job, url, mode):
         for k, im in enumerate(imgs):
             urllib.request.urlretrieve(im['url_list'][0], os.path.join(base, f'{k+1:02d}.jpg'))
             job['progress'] = round((k + 1) * 100 / len(imgs), 1)
-        job.update(status='done', file=base, kind='圖集', note=f'共 {len(imgs)} 張圖片', progress=100); return
+        job.update(status='done', file=base, kind='圖集', kind_code='album', note=f'共 {len(imgs)} 張圖片', image_count=len(imgs), progress=100); return
     vurl = v['play_addr']['url_list'][0].replace('playwm', 'play')
     stream_to(vurl, base + '.mp4', job, {'User-Agent': MUA})
     fn = base + '.mp4'
@@ -265,7 +302,7 @@ def douyin_download(job, url, mode):
         job['status'] = 'converting'
         subprocess.run([FFMPEG, '-y', '-loglevel', 'error', '-i', fn, '-vn', '-q:a', '2', base + '.mp3'], check=True)
         os.remove(fn); fn = base + '.mp3'
-    job.update(status='done', file=fn, kind='音訊' if mode == 'audio' else '影片', progress=100)
+    job.update(status='done', file=fn, kind='音訊' if mode == 'audio' else '影片', kind_code='audio' if mode == 'audio' else 'video', progress=100)
 
 # ---------- YouTube / TikTok ----------
 def find_x_profile(b):
@@ -319,7 +356,7 @@ def ytdlp_download(job, url, mode, use_login=False):
     with yt_dlp.YoutubeDL(opts) as ydl:
         info2 = ydl.extract_info(url, download=True)
         fn = os.path.splitext(ydl.prepare_filename(info2))[0] + ('.mp3' if mode == 'audio' else '.mp4')
-    job.update(status='done', file=fn, kind='音訊' if mode == 'audio' else '影片', progress=100)
+    job.update(status='done', file=fn, kind='音訊' if mode == 'audio' else '影片', kind_code='audio' if mode == 'audio' else 'video', progress=100)
 
 def run_job(jid):
     job = jobs[jid]
@@ -331,15 +368,15 @@ def run_job(jid):
         err = strip_ansi(e); el = err.lower()
         if 'NO_X_LOGIN' in err:
             n = BNAME.get(job.get('browser'), job.get('browser'))
-            job.update(status='error', error=f'在 {n} 找不到 X 的登入資料，請先在 {n} 登入 X 再試。'); return
+            job.update(status='error', **err_info('no_x_login', b=n)); return
         if job['platform'] == 'X' and not job.get('use_login') and ('no video could be found' in el or 'nsfw' in el or 'sensitive' in el or 'age-restricted' in el or 'login' in el):
-            job.update(status='error', need_login=True, error='此帖子被 X 標為敏感內容，需要登入才能下載。如果還要繼續下載，你的 X 帳號有機會被封。')
+            job.update(status='error', need_login=True, **err_info('x_sensitive'))
         elif job.get('use_login') and ('operation not permitted' in el or 'permission' in el or 'cookie' in el or 'keychain' in el or 'could not find' in el or 'locked' in el or 'being used' in el):
             b = job.get('browser') if job.get('browser') in ALL_BROWSERS else default_browser()
             n = BNAME.get(b, b)
-            job.update(status='error', error=f'未能讀取 {n} 的登入資料。' + login_tip(b) + '（技術資料：' + err[:120] + '）')
+            job.update(status='error', **err_info('cookie_read', b=n, tip=login_tip_code(b), tip_text=login_tip(b), detail=err[:120]))
         else:
-            job.update(status='error', error=friendly(err))
+            job.update(status='error', **friendly_info(err))
 
 PAGE = open(os.path.join(APP_DIR, 'index.html'), encoding='utf-8').read()
 
@@ -348,6 +385,7 @@ def render_page():
     ui = ui_strings(osname)
     br_js = json.dumps([[b, BNAME[b]] for b in browsers_for_os(osname)], ensure_ascii=False)
     return (PAGE
+        .replace('{{SAVE_DIR_JSON}}', json.dumps(SAVE_DIR, ensure_ascii=False))
         .replace('{{SAVE_DIR}}', SAVE_DIR)
         .replace('{{OS}}', osname)
         .replace('{{BROWSERS_JSON}}', br_js)
@@ -374,7 +412,7 @@ def list_browsers():
 def download():
     data = request.json or {}
     url = find_url(data.get('text', ''))
-    if not url: return jsonify(error='未能識別連結，請貼上完整的影片網址或分享文字。'), 400
+    if not url: return jsonify(**err_info('bad_link')), 400
     mode = data.get('mode') if data.get('mode') in ('best', 'h264', '720', 'audio') else 'best'
     jid = uuid.uuid4().hex[:8]
     jobs[jid] = dict(id=jid, url=url, platform=platform_of(url), mode=mode, status='queued', progress=0, created=time.time())
@@ -407,18 +445,18 @@ def clear():
 def action(jid, act):
     j = jobs.get(jid)
     if not j or not j.get('file'):
-        return jsonify(ok=False, error='找不到檔案。'), 404
+        return jsonify(ok=False, **err_info('file_not_found')), 404
     path = j['file']
     if not os.path.exists(path):
-        return jsonify(ok=False, error='檔案不存在。'), 404
+        return jsonify(ok=False, **err_info('file_missing')), 404
     if act == 'open':
         ok, err = open_path(path)
     elif act == 'reveal':
         ok, err = reveal_path(path)
     else:
-        return jsonify(ok=False, error='未知的操作。'), 400
+        return jsonify(ok=False, **err_info('unknown_action')), 400
     if not ok:
-        return jsonify(ok=False, error=err or '無法開啟。'), 500
+        return jsonify(ok=False, error=err or '無法開啟。', error_code='open_failed', error_params={'detail': err or ''}), 500
     return jsonify(ok=True)
 
 @app.route('/open')
@@ -426,7 +464,7 @@ def open_folder():
     os.makedirs(SAVE_DIR, exist_ok=True)
     ok, err = open_path(SAVE_DIR)
     if not ok:
-        return jsonify(ok=False, error=err or '無法開啟資料夾。'), 500
+        return jsonify(ok=False, error=err or '無法開啟資料夾。', error_code='folder_failed', error_params={'detail': err or ''}), 500
     return jsonify(ok=True)
 
 if __name__ == '__main__':

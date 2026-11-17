@@ -49,74 +49,709 @@ details p,details li{color:var(--sub);font-size:14px;line-height:1.7}
 .step b{display:block;color:var(--accent);margin-bottom:4px}
 footer{text-align:center;color:var(--sub);font-size:12px;margin-top:36px;line-height:1.7}
 @media (max-width:560px){.steps{grid-template-columns:1fr}}
+header{position:relative}
+.lang{position:absolute;top:0;right:0;font-size:13px;padding:6px 8px}
+@media (max-width:560px){header{padding-top:40px}}
 </style></head><body><div class="wrap">
 
 <header>
-  <h1>🎬 影片下載器</h1>
-  <p>貼上影片連結，即可下載無水印影片或音訊</p>
-  <div class="badges"><span class="badge">抖音</span><span class="badge">TikTok</span><span class="badge">YouTube</span><span class="badge">Facebook</span><span class="badge">X</span></div>
+  <select id="lang" class="lang" aria-label="Language" onchange="setLang(this.value)">
+    <option value="zh-Hant">繁體中文</option>
+    <option value="zh-Hans">简体中文</option>
+    <option value="en">English</option>
+    <option value="ja">日本語</option>
+    <option value="de">Deutsch</option>
+    <option value="pt">Português</option>
+    <option value="hi">हिन्दी</option>
+  </select>
+  <h1>🎬 <span data-i18n="title">影片下載器</span></h1>
+  <p data-i18n="subtitle">貼上影片連結，即可下載無水印影片或音訊</p>
+  <div class="badges"><span class="badge" data-i18n="douyin">抖音</span><span class="badge">TikTok</span><span class="badge">YouTube</span><span class="badge">Facebook</span><span class="badge">X</span></div>
 </header>
 
 <div class="panel">
-  <textarea id="u" placeholder="請貼上影片連結或完整分享文字，每行一條，可同時貼上多條。&#10;例如：https://v.douyin.com/xxxxxx/"></textarea>
+  <textarea id="u"></textarea>
   <div class="row">
     <select id="mode">
-      <option value="best">影片（最高畫質）</option>
-      <option value="h264">影片（QuickTime 兼容 H.264，最高 1080p）</option>
-      <option value="720">影片（720p，檔案較小）</option>
-      <option value="audio">僅音訊（MP3）</option>
+      <option value="best" data-i18n="mode_best">影片（最高畫質）</option>
+      <option value="h264" data-i18n="mode_h264">影片（QuickTime 兼容 H.264，最高 1080p）</option>
+      <option value="720" data-i18n="mode_720">影片（720p，檔案較小）</option>
+      <option value="audio" data-i18n="mode_audio">僅音訊（MP3）</option>
     </select>
-    <button class="ghost" onclick="pasteClip()">貼上</button>
+    <button class="ghost" onclick="pasteClip()" data-i18n="paste">貼上</button>
     <div class="spacer"></div>
-    <button class="primary" id="go" onclick="go()">開始下載</button>
+    <button class="primary" id="go" onclick="go()" data-i18n="start">開始下載</button>
   </div>
   <div class="msg" id="msg"></div>
-  <div class="hint">儲存位置：{{SAVE_DIR}}　<a href="#" onclick="openFolder();return false">開啟資料夾</a></div>
+  <div class="hint"><span data-i18n="save_to">儲存位置：</span><span id="savedir"></span>　<a href="#" onclick="openFolder();return false" data-i18n="open_folder">開啟資料夾</a></div>
 </div>
 
-<div class="listhead"><h2>下載記錄</h2><div class="spacer"></div><button class="ghost small" onclick="clearDone()">清除已完成</button></div>
-<div id="list"><div class="empty">尚未有下載記錄</div></div>
+<div class="listhead"><h2 data-i18n="history">下載記錄</h2><div class="spacer"></div><button class="ghost small" onclick="clearDone()" data-i18n="clear_done">清除已完成</button></div>
+<div id="list"><div class="empty" data-i18n="empty">尚未有下載記錄</div></div>
 
-<div class="section"><h2>使用方法</h2>
+<div class="section"><h2 data-i18n="howto">使用方法</h2>
   <div class="steps">
-    <div class="step"><b>第一步</b>在抖音、TikTok、YouTube、Facebook 或 X 按「分享」，再選「複製連結」。</div>
-    <div class="step"><b>第二步</b>將連結貼到上方輸入框，並選擇影片或音訊格式。</div>
-    <div class="step"><b>第三步</b>{{STEP3}}</div>
+    <div class="step"><b data-i18n="s1">第一步</b><span data-i18n="step1"></span></div>
+    <div class="step"><b data-i18n="s2">第二步</b><span data-i18n="step2"></span></div>
+    <div class="step"><b data-i18n="s3">第三步</b><span id="step3"></span></div>
   </div>
 </div>
 
-<div class="section"><h2>常見問題</h2>
-  <details><summary>下載的抖音影片會有水印嗎？</summary><p>不會。本工具下載的是抖音原始的無水印版本。</p></details>
-  <details><summary>可以下載 Facebook 或 X 的影片嗎？</summary><p>可以下載公開的影片。需要登入才能觀看的影片（例如私人或只限朋友）則無法下載。</p></details>
-  <details><summary>可以下載抖音圖集嗎？</summary><p>可以。圖集會以資料夾形式儲存，每張圖片獨立存檔。</p></details>
-  <details><summary>為甚麼部分影片無法下載？</summary><p>私密影片、已刪除的影片，以及需要登入或年齡驗證的影片均無法下載。如遇網絡問題，請稍後再試。</p></details>
-  <details><summary>會使用我的帳戶資料嗎？</summary><p>一般不會。本工具只在你的電腦上執行，以訪客身份讀取公開影片。只有當 X 帖子被標為敏感內容，而你按下「仍然下載（使用瀏覽器的 X 登入）」時，本工具才會臨時讀取你選擇的瀏覽器中 X 的登入資料（cookie），不會另行儲存。你的 X 帳號有機會因此被限制或封鎖。</p></details>
-  <details><summary>下載的影片可以作甚麼用途？</summary><p>僅限個人觀看及學習用途。轉發、重新上載或作商業用途前，請先取得原作者授權。</p></details>
+<div class="section"><h2 data-i18n="faq">常見問題</h2>
+  <details><summary data-i18n="q1"></summary><p data-i18n="a1"></p></details>
+  <details><summary data-i18n="q2"></summary><p data-i18n="a2"></p></details>
+  <details><summary data-i18n="q3"></summary><p data-i18n="a3"></p></details>
+  <details><summary data-i18n="q4"></summary><p data-i18n="a4"></p></details>
+  <details><summary data-i18n="q5"></summary><p data-i18n="a5"></p></details>
+  <details><summary data-i18n="q6"></summary><p data-i18n="a6"></p></details>
 </div>
 
-<footer>影片下載器　·　僅供個人學習使用，請尊重原作者版權</footer>
+<footer data-i18n="footer">影片下載器　·　僅供個人學習使用，請尊重原作者版權</footer>
 </div>
 
 <script>
-const ST={queued:'等候處理',downloading:'正在下載',converting:'正在處理檔案'};
+const SAVE_DIR={{SAVE_DIR_JSON}};
+const OS='{{OS}}';
+const BR={{BROWSERS_JSON}};
+const I18N={
+ "zh-Hant": {
+  "title": "影片下載器",
+  "subtitle": "貼上影片連結，即可下載無水印影片或音訊",
+  "douyin": "抖音",
+  "placeholder": "請貼上影片連結或完整分享文字，每行一條，可同時貼上多條。\n例如：https://v.douyin.com/xxxxxx/",
+  "mode_best": "影片（最高畫質）",
+  "mode_h264": "影片（QuickTime 兼容 H.264，最高 1080p）",
+  "mode_720": "影片（720p，檔案較小）",
+  "mode_audio": "僅音訊（MP3）",
+  "paste": "貼上",
+  "start": "開始下載",
+  "save_to": "儲存位置：",
+  "open_folder": "開啟資料夾",
+  "history": "下載記錄",
+  "clear_done": "清除已完成",
+  "empty": "尚未有下載記錄",
+  "howto": "使用方法",
+  "s1": "第一步",
+  "s2": "第二步",
+  "s3": "第三步",
+  "step1": "在抖音、TikTok、YouTube、Facebook 或 X 按「分享」，再選「複製連結」。",
+  "step2": "將連結貼到上方輸入框，並選擇影片或音訊格式。",
+  "step3_mac": "按「開始下載」，完成後可直接播放或在 Finder 中顯示。",
+  "step3_other": "按「開始下載」，完成後可直接播放或在資料夾中顯示。",
+  "faq": "常見問題",
+  "q1": "下載的抖音影片會有水印嗎？",
+  "a1": "不會。本工具下載的是抖音原始的無水印版本。",
+  "q2": "可以下載 Facebook 或 X 的影片嗎？",
+  "a2": "可以下載公開的影片。需要登入才能觀看的影片（例如私人或只限朋友）則無法下載。",
+  "q3": "可以下載抖音圖集嗎？",
+  "a3": "可以。圖集會以資料夾形式儲存，每張圖片獨立存檔。",
+  "q4": "為甚麼部分影片無法下載？",
+  "a4": "私密影片、已刪除的影片，以及需要登入或年齡驗證的影片均無法下載。如遇網絡問題，請稍後再試。",
+  "q5": "會使用我的帳戶資料嗎？",
+  "a5": "一般不會。本工具只在你的電腦上執行，以訪客身份讀取公開影片。只有當 X 帖子被標為敏感內容，而你按下「仍然下載（使用瀏覽器的 X 登入）」時，本工具才會臨時讀取你選擇的瀏覽器中 X 的登入資料（cookie），不會另行儲存。你的 X 帳號有機會因此被限制或封鎖。",
+  "q6": "下載的影片可以作甚麼用途？",
+  "a6": "僅限個人觀看及學習用途。轉發、重新上載或作商業用途前，請先取得原作者授權。",
+  "footer": "影片下載器　·　僅供個人學習使用，請尊重原作者版權",
+  "paste_hint_mac": "未能讀取剪貼簿，請按 ⌘V 貼上。",
+  "paste_hint_other": "未能讀取剪貼簿，請按 Ctrl+V 貼上。",
+  "reveal_mac": "在 Finder 中顯示",
+  "reveal_other": "在資料夾中顯示",
+  "need_link": "請先貼上影片連結。",
+  "bad_lines": "有 {n} 行未能識別為影片連結，已略過。",
+  "st_queued": "等候處理",
+  "st_downloading": "正在下載",
+  "st_converting": "正在處理檔案",
+  "st_processing": "處理中",
+  "done": "下載完成",
+  "open": "開啟",
+  "play": "播放",
+  "retry_login": "仍然下載（使用瀏覽器的 X 登入）",
+  "loading_title": "正在讀取影片資料…",
+  "kind_video": "影片",
+  "kind_audio": "音訊",
+  "kind_album": "圖集",
+  "note_images": "共 {n} 張圖片",
+  "platform_other": "其他",
+  "act_failed": "操作失敗。",
+  "tech": "（技術資料：{detail}）",
+  "e_yt_bot": "YouTube 暫時要求確認不是機械人，請稍後再試，或改用瀏覽器登入。",
+  "e_private": "此影片為私密影片，無法下載。",
+  "e_not_found": "影片不存在或已被刪除。",
+  "e_login_required": "此影片需要登入帳戶才能觀看，暫不支援。",
+  "e_unsupported": "暫不支援此連結，請確認是抖音、TikTok、YouTube、Facebook 或 X 的影片連結。",
+  "e_timeout": "網絡連線逾時，請稍後再試。",
+  "e_douyin_token": "無法取得抖音訪客憑證，請稍後再試。",
+  "e_generic": "下載失敗，請稍後再試。（技術資料：{detail}）",
+  "e_no_x_login": "在 {b} 找不到 X 的登入資料，請先在 {b} 登入 X 再試。",
+  "e_x_sensitive": "此帖子被 X 標為敏感內容，需要登入才能下載。如果還要繼續下載，你的 X 帳號有機會被封。",
+  "e_cookie_read": "未能讀取 {b} 的登入資料。{tip}（技術資料：{detail}）",
+  "tip_safari_mac": "請在「系統設定 → 私隱與安全性 → 完全磁碟取用權限」剔選「終端機」，然後重新開啟影片下載器。",
+  "tip_firefox": "請確認已在 Firefox 登入 X，並先完全關閉 Firefox 再試。",
+  "tip_mac_keychain": "請確認已在 {b} 登入 X。如 Mac 彈出視窗詢問是否允許讀取「鑰匙圈」，請按「允許」。",
+  "tip_win": "請確認已在 {b} 登入 X。如未能讀取登入資料，請先完全關閉 {b} 再試（Windows 會鎖住 cookie 資料庫）。",
+  "tip_linux": "請確認已在 {b} 登入 X。如系統詢問是否允許讀取鑰匙圈（keyring / libsecret），請按允許。若仍然失敗，請先關閉 {b} 再試。",
+  "e_file_not_found": "找不到檔案。",
+  "e_file_missing": "檔案不存在。",
+  "e_unknown_action": "未知的操作。",
+  "e_open_failed": "無法開啟。",
+  "e_folder_failed": "無法開啟資料夾。",
+  "e_bad_link": "未能識別連結，請貼上完整的影片網址或分享文字。"
+ },
+ "zh-Hans": {
+  "title": "视频下载器",
+  "subtitle": "粘贴视频链接，即可下载无水印视频或音频",
+  "douyin": "抖音",
+  "placeholder": "请粘贴视频链接或完整的分享文字，每行一条，可同时粘贴多条。\n例如：https://v.douyin.com/xxxxxx/",
+  "mode_best": "视频（最高画质）",
+  "mode_h264": "视频（兼容 QuickTime 的 H.264，最高 1080p）",
+  "mode_720": "视频（720p，文件较小）",
+  "mode_audio": "仅音频（MP3）",
+  "paste": "粘贴",
+  "start": "开始下载",
+  "save_to": "保存位置：",
+  "open_folder": "打开文件夹",
+  "history": "下载记录",
+  "clear_done": "清除已完成",
+  "empty": "暂无下载记录",
+  "howto": "使用方法",
+  "s1": "第一步",
+  "s2": "第二步",
+  "s3": "第三步",
+  "step1": "在抖音、TikTok、YouTube、Facebook 或 X 点击“分享”，再选择“复制链接”。",
+  "step2": "将链接粘贴到上方输入框，并选择视频或音频格式。",
+  "step3_mac": "点击“开始下载”，完成后可直接播放或在 Finder 中显示。",
+  "step3_other": "点击“开始下载”，完成后可直接播放或在文件夹中显示。",
+  "faq": "常见问题",
+  "q1": "下载的抖音视频会有水印吗？",
+  "a1": "不会。本工具下载的是抖音原始的无水印版本。",
+  "q2": "可以下载 Facebook 或 X 的视频吗？",
+  "a2": "可以下载公开的视频。需要登录才能观看的视频（例如私密或仅好友可见）则无法下载。",
+  "q3": "可以下载抖音图集吗？",
+  "a3": "可以。图集会以文件夹形式保存，每张图片单独存为一个文件。",
+  "q4": "为什么部分视频无法下载？",
+  "a4": "私密视频、已删除的视频，以及需要登录或年龄验证的视频均无法下载。如遇网络问题，请稍后再试。",
+  "q5": "会使用我的账号信息吗？",
+  "a5": "一般不会。本工具只在你的电脑上运行，以访客身份读取公开视频。只有当 X 帖子被标记为敏感内容，而你点击“仍然下载（使用浏览器中的 X 登录）”时，本工具才会临时读取你所选浏览器中 X 的登录信息（cookie），不会另行保存。你的 X 账号有可能因此被限制或封禁。",
+  "q6": "下载的视频可以用来做什么？",
+  "a6": "仅限个人观看和学习。转发、重新上传或用于商业用途前，请先取得原作者授权。",
+  "footer": "视频下载器　·　仅供个人学习使用，请尊重原作者版权",
+  "paste_hint_mac": "无法读取剪贴板，请按 ⌘V 粘贴。",
+  "paste_hint_other": "无法读取剪贴板，请按 Ctrl+V 粘贴。",
+  "reveal_mac": "在 Finder 中显示",
+  "reveal_other": "在文件夹中显示",
+  "need_link": "请先粘贴视频链接。",
+  "bad_lines": "有 {n} 行无法识别为视频链接，已跳过。",
+  "st_queued": "等待处理",
+  "st_downloading": "正在下载",
+  "st_converting": "正在处理文件",
+  "st_processing": "处理中",
+  "done": "下载完成",
+  "open": "打开",
+  "play": "播放",
+  "retry_login": "仍然下载（使用浏览器中的 X 登录）",
+  "loading_title": "正在读取视频信息…",
+  "kind_video": "视频",
+  "kind_audio": "音频",
+  "kind_album": "图集",
+  "note_images": "共 {n} 张图片",
+  "platform_other": "其他",
+  "act_failed": "操作失败。",
+  "tech": "（技术信息：{detail}）",
+  "e_yt_bot": "YouTube 暂时要求确认你不是机器人，请稍后再试，或改用浏览器登录。",
+  "e_private": "这是私密视频，无法下载。",
+  "e_not_found": "视频不存在或已被删除。",
+  "e_login_required": "此视频需要登录账号才能观看，暂不支持。",
+  "e_unsupported": "暂不支持此链接，请确认是抖音、TikTok、YouTube、Facebook 或 X 的视频链接。",
+  "e_timeout": "网络连接超时，请稍后再试。",
+  "e_douyin_token": "无法获取抖音访客凭证，请稍后再试。",
+  "e_generic": "下载失败，请稍后再试。（技术信息：{detail}）",
+  "e_no_x_login": "在 {b} 中找不到 X 的登录信息，请先在 {b} 登录 X 再试。",
+  "e_x_sensitive": "此帖子被 X 标记为敏感内容，需要登录才能下载。如果继续下载，你的 X 账号有可能被封禁。",
+  "e_cookie_read": "无法读取 {b} 的登录信息。{tip}（技术信息：{detail}）",
+  "tip_safari_mac": "请在“系统设置 → 隐私与安全性 → 完全磁盘访问权限”中勾选“终端”，然后重新打开视频下载器。",
+  "tip_firefox": "请确认已在 Firefox 登录 X，并先完全退出 Firefox 再试。",
+  "tip_mac_keychain": "请确认已在 {b} 登录 X。如果 Mac 弹窗询问是否允许访问“钥匙串”，请点击“允许”。",
+  "tip_win": "请确认已在 {b} 登录 X。如果无法读取登录信息，请先完全退出 {b} 再试（Windows 会锁定 cookie 数据库）。",
+  "tip_linux": "请确认已在 {b} 登录 X。如果系统询问是否允许访问密钥环（keyring / libsecret），请点击允许。若仍然失败，请先关闭 {b} 再试。",
+  "e_file_not_found": "找不到文件。",
+  "e_file_missing": "文件不存在。",
+  "e_unknown_action": "未知操作。",
+  "e_open_failed": "无法打开。",
+  "e_folder_failed": "无法打开文件夹。",
+  "e_bad_link": "无法识别链接，请粘贴完整的视频网址或分享文字。"
+ },
+ "en": {
+  "title": "Video Downloader",
+  "subtitle": "Paste a video link to download the video without a watermark, or just its audio",
+  "douyin": "Douyin",
+  "placeholder": "Paste video links or the full share text here, one per line. You can paste several at once.\nExample: https://v.douyin.com/xxxxxx/",
+  "mode_best": "Video (best quality)",
+  "mode_h264": "Video (H.264 for QuickTime, up to 1080p)",
+  "mode_720": "Video (720p, smaller file)",
+  "mode_audio": "Audio only (MP3)",
+  "paste": "Paste",
+  "start": "Start download",
+  "save_to": "Saved to: ",
+  "open_folder": "Open folder",
+  "history": "Downloads",
+  "clear_done": "Clear finished",
+  "empty": "No downloads yet",
+  "howto": "How to use",
+  "s1": "Step 1",
+  "s2": "Step 2",
+  "s3": "Step 3",
+  "step1": "In Douyin, TikTok, YouTube, Facebook or X, tap “Share”, then “Copy link”.",
+  "step2": "Paste the link into the box above and choose video or audio.",
+  "step3_mac": "Click “Start download”. When it finishes, you can play the file or show it in Finder.",
+  "step3_other": "Click “Start download”. When it finishes, you can play the file or show it in its folder.",
+  "faq": "Frequently asked questions",
+  "q1": "Do downloaded Douyin videos have a watermark?",
+  "a1": "No. This tool downloads Douyin’s original version, without a watermark.",
+  "q2": "Can I download Facebook or X videos?",
+  "a2": "Yes, if they are public. Videos you must sign in to watch (for example private or friends-only videos) cannot be downloaded.",
+  "q3": "Can I download Douyin photo posts?",
+  "a3": "Yes. They are saved as a folder, with each image in its own file.",
+  "q4": "Why do some videos fail to download?",
+  "a4": "Private videos, deleted videos, and videos that need a sign-in or age check cannot be downloaded. If it is a network problem, please try again later.",
+  "q5": "Does it use my account?",
+  "a5": "Usually not. The tool runs only on your computer and reads public videos as a guest. Only when an X post is marked as sensitive and you click “Download anyway (use the X sign-in in your browser)” does the tool briefly read your X sign-in data (cookies) from the browser you chose. It does not save that data anywhere else. Your X account could be restricted or banned as a result.",
+  "q6": "What can I use the downloaded videos for?",
+  "a6": "Personal viewing and study only. Get permission from the original creator before you share, re-upload or use them commercially.",
+  "footer": "Video Downloader　·　For personal study only. Please respect the creators’ copyright.",
+  "paste_hint_mac": "Couldn’t read the clipboard. Please press ⌘V to paste.",
+  "paste_hint_other": "Couldn’t read the clipboard. Please press Ctrl+V to paste.",
+  "reveal_mac": "Show in Finder",
+  "reveal_other": "Show in folder",
+  "need_link": "Please paste a video link first.",
+  "bad_lines": "{n} line(s) were not recognised as video links and were skipped.",
+  "st_queued": "Waiting",
+  "st_downloading": "Downloading",
+  "st_converting": "Processing file",
+  "st_processing": "Processing",
+  "done": "Download complete",
+  "open": "Open",
+  "play": "Play",
+  "retry_login": "Download anyway (use the X sign-in in your browser)",
+  "loading_title": "Reading video details…",
+  "kind_video": "Video",
+  "kind_audio": "Audio",
+  "kind_album": "Photo set",
+  "note_images": "{n} images",
+  "platform_other": "Other",
+  "act_failed": "Something went wrong.",
+  "tech": "(Technical details: {detail})",
+  "e_yt_bot": "YouTube is asking to confirm you are not a robot. Please try again later, or sign in through your browser.",
+  "e_private": "This video is private and cannot be downloaded.",
+  "e_not_found": "This video does not exist or has been deleted.",
+  "e_login_required": "You must sign in to watch this video. This is not supported yet.",
+  "e_unsupported": "This link is not supported. Please make sure it is a video link from Douyin, TikTok, YouTube, Facebook or X.",
+  "e_timeout": "The network connection timed out. Please try again later.",
+  "e_douyin_token": "Could not get guest access from Douyin. Please try again later.",
+  "e_generic": "Download failed. Please try again later. (Technical details: {detail})",
+  "e_no_x_login": "No X sign-in was found in {b}. Please sign in to X in {b} and try again.",
+  "e_x_sensitive": "X has marked this post as sensitive, so you must sign in to download it. If you continue, your X account could be banned.",
+  "e_cookie_read": "Could not read the sign-in data from {b}. {tip} (Technical details: {detail})",
+  "tip_safari_mac": "Open System Settings → Privacy & Security → Full Disk Access, turn on Terminal, then restart the Video Downloader.",
+  "tip_firefox": "Make sure you are signed in to X in Firefox, then quit Firefox completely and try again.",
+  "tip_mac_keychain": "Make sure you are signed in to X in {b}. If your Mac asks whether to allow access to the Keychain, click Allow.",
+  "tip_win": "Make sure you are signed in to X in {b}. If the sign-in data still cannot be read, quit {b} completely and try again (Windows locks the cookie database).",
+  "tip_linux": "Make sure you are signed in to X in {b}. If your system asks whether to allow access to the keyring (keyring / libsecret), allow it. If it still fails, close {b} and try again.",
+  "e_file_not_found": "File not found.",
+  "e_file_missing": "The file no longer exists.",
+  "e_unknown_action": "Unknown action.",
+  "e_open_failed": "Could not open it.",
+  "e_folder_failed": "Could not open the folder.",
+  "e_bad_link": "Could not recognise the link. Please paste the full video address or share text."
+ },
+ "ja": {
+  "title": "動画ダウンローダー",
+  "subtitle": "動画のリンクを貼り付けるだけで、ウォーターマークなしの動画や音声をダウンロードできます",
+  "douyin": "Douyin（抖音）",
+  "placeholder": "動画のリンクまたは共有テキスト全体を貼り付けてください。1行に1件、複数をまとめて貼り付けられます。\n例：https://v.douyin.com/xxxxxx/",
+  "mode_best": "動画（最高画質）",
+  "mode_h264": "動画（QuickTime 対応 H.264、最大 1080p）",
+  "mode_720": "動画（720p、ファイル小さめ）",
+  "mode_audio": "音声のみ（MP3）",
+  "paste": "貼り付け",
+  "start": "ダウンロード開始",
+  "save_to": "保存先：",
+  "open_folder": "フォルダを開く",
+  "history": "ダウンロード履歴",
+  "clear_done": "完了分を消去",
+  "empty": "ダウンロード履歴はまだありません",
+  "howto": "使い方",
+  "s1": "ステップ 1",
+  "s2": "ステップ 2",
+  "s3": "ステップ 3",
+  "step1": "Douyin、TikTok、YouTube、Facebook または X で「共有」をタップし、「リンクをコピー」を選びます。",
+  "step2": "上の入力欄にリンクを貼り付け、動画か音声の形式を選びます。",
+  "step3_mac": "「ダウンロード開始」を押します。完了したら、そのまま再生するか Finder で表示できます。",
+  "step3_other": "「ダウンロード開始」を押します。完了したら、そのまま再生するかフォルダで表示できます。",
+  "faq": "よくある質問",
+  "q1": "Douyin の動画にウォーターマークは入りますか？",
+  "a1": "入りません。このツールは Douyin のウォーターマークなしのオリジナル版をダウンロードします。",
+  "q2": "Facebook や X の動画もダウンロードできますか？",
+  "a2": "公開されている動画はダウンロードできます。視聴にログインが必要な動画（非公開や友達限定など）はダウンロードできません。",
+  "q3": "Douyin の画像投稿もダウンロードできますか？",
+  "a3": "できます。フォルダとして保存され、画像は1枚ずつ別のファイルになります。",
+  "q4": "ダウンロードできない動画があるのはなぜですか？",
+  "a4": "非公開の動画、削除された動画、ログインや年齢確認が必要な動画はダウンロードできません。ネットワークの問題の場合は、しばらくしてから再度お試しください。",
+  "q5": "自分のアカウント情報は使われますか？",
+  "a5": "通常は使われません。このツールはお使いのパソコン上だけで動作し、公開動画をゲストとして読み込みます。X の投稿がセンシティブな内容に指定されていて、「それでもダウンロード（ブラウザの X ログインを使用）」を押した場合に限り、選んだブラウザから X のログイン情報（Cookie）を一時的に読み取ります。別の場所に保存することはありません。ただし、これにより X アカウントが制限または凍結される可能性があります。",
+  "q6": "ダウンロードした動画は何に使えますか？",
+  "a6": "個人での視聴と学習のみです。転載、再アップロード、商用利用の前に、必ず元の投稿者の許可を得てください。",
+  "footer": "動画ダウンローダー　·　個人の学習目的に限ります。投稿者の著作権を尊重してください",
+  "paste_hint_mac": "クリップボードを読み取れませんでした。⌘V で貼り付けてください。",
+  "paste_hint_other": "クリップボードを読み取れませんでした。Ctrl+V で貼り付けてください。",
+  "reveal_mac": "Finder で表示",
+  "reveal_other": "フォルダで表示",
+  "need_link": "先に動画のリンクを貼り付けてください。",
+  "bad_lines": "{n} 行が動画のリンクとして認識できなかったため、スキップしました。",
+  "st_queued": "待機中",
+  "st_downloading": "ダウンロード中",
+  "st_converting": "ファイルを処理中",
+  "st_processing": "処理中",
+  "done": "ダウンロード完了",
+  "open": "開く",
+  "play": "再生",
+  "retry_login": "それでもダウンロード（ブラウザの X ログインを使用）",
+  "loading_title": "動画の情報を読み込み中…",
+  "kind_video": "動画",
+  "kind_audio": "音声",
+  "kind_album": "画像セット",
+  "note_images": "画像 {n} 枚",
+  "platform_other": "その他",
+  "act_failed": "操作に失敗しました。",
+  "tech": "（技術情報：{detail}）",
+  "e_yt_bot": "YouTube からロボットでないことの確認を求められています。しばらくしてから再度お試しいただくか、ブラウザでログインしてください。",
+  "e_private": "この動画は非公開のため、ダウンロードできません。",
+  "e_not_found": "動画が存在しないか、削除されています。",
+  "e_login_required": "この動画は視聴にログインが必要なため、現在は対応していません。",
+  "e_unsupported": "このリンクには対応していません。Douyin、TikTok、YouTube、Facebook、X の動画リンクかどうかご確認ください。",
+  "e_timeout": "ネットワーク接続がタイムアウトしました。しばらくしてから再度お試しください。",
+  "e_douyin_token": "Douyin のゲスト認証情報を取得できませんでした。しばらくしてから再度お試しください。",
+  "e_generic": "ダウンロードに失敗しました。しばらくしてから再度お試しください。（技術情報：{detail}）",
+  "e_no_x_login": "{b} に X のログイン情報が見つかりません。{b} で X にログインしてから、もう一度お試しください。",
+  "e_x_sensitive": "この投稿は X によりセンシティブな内容に指定されているため、ダウンロードにはログインが必要です。続行すると、X アカウントが凍結される可能性があります。",
+  "e_cookie_read": "{b} のログイン情報を読み取れませんでした。{tip}（技術情報：{detail}）",
+  "tip_safari_mac": "「システム設定 → プライバシーとセキュリティ → フルディスクアクセス」で「ターミナル」をオンにしてから、動画ダウンローダーを起動し直してください。",
+  "tip_firefox": "Firefox で X にログインしていることを確認し、Firefox を完全に終了してからもう一度お試しください。",
+  "tip_mac_keychain": "{b} で X にログインしていることを確認してください。Mac に「キーチェーン」へのアクセスを許可するか尋ねられたら、「許可」を押してください。",
+  "tip_win": "{b} で X にログインしていることを確認してください。ログイン情報を読み取れない場合は、{b} を完全に終了してからもう一度お試しください（Windows では Cookie のデータベースがロックされるため）。",
+  "tip_linux": "{b} で X にログインしていることを確認してください。キーリング（keyring / libsecret）へのアクセスを求められたら許可してください。それでも失敗する場合は、{b} を閉じてからもう一度お試しください。",
+  "e_file_not_found": "ファイルが見つかりません。",
+  "e_file_missing": "ファイルが存在しません。",
+  "e_unknown_action": "不明な操作です。",
+  "e_open_failed": "開けませんでした。",
+  "e_folder_failed": "フォルダを開けませんでした。",
+  "e_bad_link": "リンクを認識できませんでした。動画の URL または共有テキスト全体を貼り付けてください。"
+ },
+ "de": {
+  "title": "Video-Downloader",
+  "subtitle": "Videolink einfügen und das Video ohne Wasserzeichen oder nur den Ton herunterladen",
+  "douyin": "Douyin",
+  "placeholder": "Fügen Sie hier Videolinks oder den vollständigen Teilen-Text ein, ein Link pro Zeile. Sie können mehrere auf einmal einfügen.\nBeispiel: https://v.douyin.com/xxxxxx/",
+  "mode_best": "Video (beste Qualität)",
+  "mode_h264": "Video (H.264 für QuickTime, bis 1080p)",
+  "mode_720": "Video (720p, kleinere Datei)",
+  "mode_audio": "Nur Audio (MP3)",
+  "paste": "Einfügen",
+  "start": "Download starten",
+  "save_to": "Speicherort: ",
+  "open_folder": "Ordner öffnen",
+  "history": "Downloads",
+  "clear_done": "Abgeschlossene entfernen",
+  "empty": "Noch keine Downloads",
+  "howto": "So funktioniert es",
+  "s1": "Schritt 1",
+  "s2": "Schritt 2",
+  "s3": "Schritt 3",
+  "step1": "Tippen Sie in Douyin, TikTok, YouTube, Facebook oder X auf „Teilen“ und dann auf „Link kopieren“.",
+  "step2": "Fügen Sie den Link oben in das Feld ein und wählen Sie Video oder Audio.",
+  "step3_mac": "Klicken Sie auf „Download starten“. Danach können Sie die Datei abspielen oder im Finder anzeigen.",
+  "step3_other": "Klicken Sie auf „Download starten“. Danach können Sie die Datei abspielen oder im Ordner anzeigen.",
+  "faq": "Häufige Fragen",
+  "q1": "Haben heruntergeladene Douyin-Videos ein Wasserzeichen?",
+  "a1": "Nein. Dieses Tool lädt die Originalversion von Douyin ohne Wasserzeichen herunter.",
+  "q2": "Kann ich Videos von Facebook oder X herunterladen?",
+  "a2": "Ja, sofern sie öffentlich sind. Videos, für die eine Anmeldung nötig ist (zum Beispiel private Videos oder Beiträge nur für Freunde), lassen sich nicht herunterladen.",
+  "q3": "Kann ich Douyin-Bilderbeiträge herunterladen?",
+  "a3": "Ja. Sie werden als Ordner gespeichert, jedes Bild als eigene Datei.",
+  "q4": "Warum lassen sich manche Videos nicht herunterladen?",
+  "a4": "Private, gelöschte sowie Videos mit Anmelde- oder Altersprüfung können nicht heruntergeladen werden. Bei Netzwerkproblemen versuchen Sie es bitte später erneut.",
+  "q5": "Werden meine Kontodaten verwendet?",
+  "a5": "In der Regel nicht. Das Tool läuft nur auf Ihrem Computer und ruft öffentliche Videos als Gast ab. Nur wenn ein Beitrag auf X als sensibel markiert ist und Sie auf „Trotzdem herunterladen (X-Anmeldung im Browser verwenden)“ klicken, liest das Tool kurzzeitig Ihre X-Anmeldedaten (Cookies) aus dem gewählten Browser. Diese Daten werden nirgendwo anders gespeichert. Ihr X-Konto kann dadurch jedoch eingeschränkt oder gesperrt werden.",
+  "q6": "Wofür darf ich die heruntergeladenen Videos verwenden?",
+  "a6": "Nur zum privaten Ansehen und Lernen. Holen Sie die Erlaubnis der Urheber ein, bevor Sie Videos weiterverbreiten, erneut hochladen oder kommerziell nutzen.",
+  "footer": "Video-Downloader　·　Nur für das private Lernen. Bitte respektieren Sie das Urheberrecht.",
+  "paste_hint_mac": "Die Zwischenablage konnte nicht gelesen werden. Bitte mit ⌘V einfügen.",
+  "paste_hint_other": "Die Zwischenablage konnte nicht gelesen werden. Bitte mit Strg+V einfügen.",
+  "reveal_mac": "Im Finder anzeigen",
+  "reveal_other": "Im Ordner anzeigen",
+  "need_link": "Bitte fügen Sie zuerst einen Videolink ein.",
+  "bad_lines": "{n} Zeile(n) wurden nicht als Videolink erkannt und übersprungen.",
+  "st_queued": "Wartet",
+  "st_downloading": "Wird heruntergeladen",
+  "st_converting": "Datei wird verarbeitet",
+  "st_processing": "Wird verarbeitet",
+  "done": "Download abgeschlossen",
+  "open": "Öffnen",
+  "play": "Abspielen",
+  "retry_login": "Trotzdem herunterladen (X-Anmeldung im Browser verwenden)",
+  "loading_title": "Videodaten werden gelesen…",
+  "kind_video": "Video",
+  "kind_audio": "Audio",
+  "kind_album": "Bilderserie",
+  "note_images": "{n} Bilder",
+  "platform_other": "Sonstige",
+  "act_failed": "Aktion fehlgeschlagen.",
+  "tech": "(Technische Details: {detail})",
+  "e_yt_bot": "YouTube möchte bestätigt haben, dass Sie kein Roboter sind. Bitte versuchen Sie es später erneut oder melden Sie sich im Browser an.",
+  "e_private": "Dieses Video ist privat und kann nicht heruntergeladen werden.",
+  "e_not_found": "Das Video existiert nicht oder wurde gelöscht.",
+  "e_login_required": "Für dieses Video ist eine Anmeldung nötig. Das wird derzeit nicht unterstützt.",
+  "e_unsupported": "Dieser Link wird nicht unterstützt. Bitte prüfen Sie, ob es ein Videolink von Douyin, TikTok, YouTube, Facebook oder X ist.",
+  "e_timeout": "Zeitüberschreitung der Netzwerkverbindung. Bitte versuchen Sie es später erneut.",
+  "e_douyin_token": "Der Gastzugang von Douyin konnte nicht abgerufen werden. Bitte versuchen Sie es später erneut.",
+  "e_generic": "Download fehlgeschlagen. Bitte versuchen Sie es später erneut. (Technische Details: {detail})",
+  "e_no_x_login": "In {b} wurde keine X-Anmeldung gefunden. Bitte melden Sie sich in {b} bei X an und versuchen Sie es erneut.",
+  "e_x_sensitive": "X hat diesen Beitrag als sensibel markiert. Zum Herunterladen ist daher eine Anmeldung nötig. Wenn Sie fortfahren, kann Ihr X-Konto gesperrt werden.",
+  "e_cookie_read": "Die Anmeldedaten von {b} konnten nicht gelesen werden. {tip} (Technische Details: {detail})",
+  "tip_safari_mac": "Aktivieren Sie unter „Systemeinstellungen → Datenschutz & Sicherheit → Festplattenvollzugriff“ das Programm „Terminal“ und starten Sie den Video-Downloader neu.",
+  "tip_firefox": "Prüfen Sie, ob Sie in Firefox bei X angemeldet sind, beenden Sie Firefox vollständig und versuchen Sie es erneut.",
+  "tip_mac_keychain": "Prüfen Sie, ob Sie in {b} bei X angemeldet sind. Wenn Ihr Mac fragt, ob der Zugriff auf den Schlüsselbund erlaubt werden soll, klicken Sie auf „Erlauben“.",
+  "tip_win": "Prüfen Sie, ob Sie in {b} bei X angemeldet sind. Wenn die Anmeldedaten nicht gelesen werden können, beenden Sie {b} vollständig und versuchen Sie es erneut (Windows sperrt die Cookie-Datenbank).",
+  "tip_linux": "Prüfen Sie, ob Sie in {b} bei X angemeldet sind. Wenn das System nach dem Zugriff auf den Schlüsselbund (keyring / libsecret) fragt, erlauben Sie ihn. Falls es weiterhin fehlschlägt, schließen Sie {b} und versuchen Sie es erneut.",
+  "e_file_not_found": "Datei nicht gefunden.",
+  "e_file_missing": "Die Datei existiert nicht mehr.",
+  "e_unknown_action": "Unbekannte Aktion.",
+  "e_open_failed": "Konnte nicht geöffnet werden.",
+  "e_folder_failed": "Der Ordner konnte nicht geöffnet werden.",
+  "e_bad_link": "Der Link wurde nicht erkannt. Bitte fügen Sie die vollständige Videoadresse oder den Teilen-Text ein."
+ },
+ "pt": {
+  "title": "Baixador de Vídeos",
+  "subtitle": "Cole o link de um vídeo para baixá-lo sem marca d’água, ou apenas o áudio",
+  "douyin": "Douyin",
+  "placeholder": "Cole aqui links de vídeos ou o texto completo de compartilhamento, um por linha. Você pode colar vários de uma vez.\nExemplo: https://v.douyin.com/xxxxxx/",
+  "mode_best": "Vídeo (melhor qualidade)",
+  "mode_h264": "Vídeo (H.264 compatível com QuickTime, até 1080p)",
+  "mode_720": "Vídeo (720p, arquivo menor)",
+  "mode_audio": "Somente áudio (MP3)",
+  "paste": "Colar",
+  "start": "Iniciar download",
+  "save_to": "Salvo em: ",
+  "open_folder": "Abrir pasta",
+  "history": "Downloads",
+  "clear_done": "Limpar concluídos",
+  "empty": "Nenhum download ainda",
+  "howto": "Como usar",
+  "s1": "Passo 1",
+  "s2": "Passo 2",
+  "s3": "Passo 3",
+  "step1": "No Douyin, TikTok, YouTube, Facebook ou X, toque em “Compartilhar” e depois em “Copiar link”.",
+  "step2": "Cole o link na caixa acima e escolha o formato de vídeo ou áudio.",
+  "step3_mac": "Clique em “Iniciar download”. Quando terminar, você pode reproduzir o arquivo ou mostrá-lo no Finder.",
+  "step3_other": "Clique em “Iniciar download”. Quando terminar, você pode reproduzir o arquivo ou mostrá-lo na pasta.",
+  "faq": "Perguntas frequentes",
+  "q1": "Os vídeos do Douyin vêm com marca d’água?",
+  "a1": "Não. Esta ferramenta baixa a versão original do Douyin, sem marca d’água.",
+  "q2": "Posso baixar vídeos do Facebook ou do X?",
+  "a2": "Sim, se forem públicos. Vídeos que exigem login para assistir (por exemplo, privados ou só para amigos) não podem ser baixados.",
+  "q3": "Posso baixar posts de fotos do Douyin?",
+  "a3": "Sim. Eles são salvos em uma pasta, com cada imagem em um arquivo separado.",
+  "q4": "Por que alguns vídeos não podem ser baixados?",
+  "a4": "Vídeos privados, excluídos ou que exigem login ou verificação de idade não podem ser baixados. Se for um problema de rede, tente novamente mais tarde.",
+  "q5": "A ferramenta usa os dados da minha conta?",
+  "a5": "Normalmente, não. A ferramenta roda apenas no seu computador e acessa vídeos públicos como visitante. Somente quando um post do X está marcado como conteúdo sensível e você clica em “Baixar mesmo assim (usar o login do X no navegador)”, a ferramenta lê temporariamente os dados de login do X (cookies) no navegador escolhido. Esses dados não são salvos em nenhum outro lugar. Mesmo assim, sua conta do X pode ser restringida ou suspensa por causa disso.",
+  "q6": "Para que posso usar os vídeos baixados?",
+  "a6": "Somente para assistir e estudar de forma pessoal. Peça autorização ao autor original antes de compartilhar, republicar ou usar comercialmente.",
+  "footer": "Baixador de Vídeos　·　Somente para estudo pessoal. Respeite os direitos autorais dos criadores.",
+  "paste_hint_mac": "Não foi possível ler a área de transferência. Pressione ⌘V para colar.",
+  "paste_hint_other": "Não foi possível ler a área de transferência. Pressione Ctrl+V para colar.",
+  "reveal_mac": "Mostrar no Finder",
+  "reveal_other": "Mostrar na pasta",
+  "need_link": "Cole um link de vídeo primeiro.",
+  "bad_lines": "{n} linha(s) não foram reconhecidas como link de vídeo e foram ignoradas.",
+  "st_queued": "Aguardando",
+  "st_downloading": "Baixando",
+  "st_converting": "Processando arquivo",
+  "st_processing": "Processando",
+  "done": "Download concluído",
+  "open": "Abrir",
+  "play": "Reproduzir",
+  "retry_login": "Baixar mesmo assim (usar o login do X no navegador)",
+  "loading_title": "Lendo informações do vídeo…",
+  "kind_video": "Vídeo",
+  "kind_audio": "Áudio",
+  "kind_album": "Álbum de fotos",
+  "note_images": "{n} imagens",
+  "platform_other": "Outro",
+  "act_failed": "Não foi possível concluir a ação.",
+  "tech": "(Detalhes técnicos: {detail})",
+  "e_yt_bot": "O YouTube está pedindo para confirmar que você não é um robô. Tente novamente mais tarde ou faça login pelo navegador.",
+  "e_private": "Este vídeo é privado e não pode ser baixado.",
+  "e_not_found": "O vídeo não existe ou foi excluído.",
+  "e_login_required": "É preciso fazer login para assistir a este vídeo. Isso ainda não é suportado.",
+  "e_unsupported": "Este link não é suportado. Verifique se é um link de vídeo do Douyin, TikTok, YouTube, Facebook ou X.",
+  "e_timeout": "A conexão de rede expirou. Tente novamente mais tarde.",
+  "e_douyin_token": "Não foi possível obter o acesso de visitante do Douyin. Tente novamente mais tarde.",
+  "e_generic": "Falha no download. Tente novamente mais tarde. (Detalhes técnicos: {detail})",
+  "e_no_x_login": "Nenhum login do X foi encontrado no {b}. Faça login no X pelo {b} e tente novamente.",
+  "e_x_sensitive": "O X marcou este post como conteúdo sensível, por isso é preciso fazer login para baixá-lo. Se você continuar, sua conta do X pode ser suspensa.",
+  "e_cookie_read": "Não foi possível ler os dados de login do {b}. {tip} (Detalhes técnicos: {detail})",
+  "tip_safari_mac": "Em “Ajustes do Sistema → Privacidade e Segurança → Acesso Total ao Disco”, ative o “Terminal” e abra o Baixador de Vídeos novamente.",
+  "tip_firefox": "Verifique se você está conectado ao X no Firefox, feche o Firefox completamente e tente novamente.",
+  "tip_mac_keychain": "Verifique se você está conectado ao X no {b}. Se o Mac perguntar se deseja permitir o acesso às Chaves (Keychain), clique em “Permitir”.",
+  "tip_win": "Verifique se você está conectado ao X no {b}. Se os dados de login não puderem ser lidos, feche o {b} completamente e tente novamente (o Windows bloqueia o banco de dados de cookies).",
+  "tip_linux": "Verifique se você está conectado ao X no {b}. Se o sistema pedir permissão para acessar o chaveiro (keyring / libsecret), permita. Se ainda falhar, feche o {b} e tente novamente.",
+  "e_file_not_found": "Arquivo não encontrado.",
+  "e_file_missing": "O arquivo não existe mais.",
+  "e_unknown_action": "Ação desconhecida.",
+  "e_open_failed": "Não foi possível abrir.",
+  "e_folder_failed": "Não foi possível abrir a pasta.",
+  "e_bad_link": "Não foi possível reconhecer o link. Cole o endereço completo do vídeo ou o texto de compartilhamento."
+ },
+ "hi": {
+  "title": "वीडियो डाउनलोडर",
+  "subtitle": "वीडियो का लिंक पेस्ट करें और बिना वॉटरमार्क वाला वीडियो या सिर्फ़ ऑडियो डाउनलोड करें",
+  "douyin": "Douyin",
+  "placeholder": "यहाँ वीडियो लिंक या पूरा शेयर टेक्स्ट पेस्ट करें, हर लाइन में एक। आप एक साथ कई लिंक पेस्ट कर सकते हैं।\nउदाहरण: https://v.douyin.com/xxxxxx/",
+  "mode_best": "वीडियो (सबसे अच्छी क्वालिटी)",
+  "mode_h264": "वीडियो (QuickTime के लिए H.264, अधिकतम 1080p)",
+  "mode_720": "वीडियो (720p, छोटी फ़ाइल)",
+  "mode_audio": "सिर्फ़ ऑडियो (MP3)",
+  "paste": "पेस्ट करें",
+  "start": "डाउनलोड शुरू करें",
+  "save_to": "सेव होने की जगह: ",
+  "open_folder": "फ़ोल्डर खोलें",
+  "history": "डाउनलोड सूची",
+  "clear_done": "पूरे हुए हटाएँ",
+  "empty": "अभी तक कोई डाउनलोड नहीं",
+  "howto": "इस्तेमाल कैसे करें",
+  "s1": "पहला कदम",
+  "s2": "दूसरा कदम",
+  "s3": "तीसरा कदम",
+  "step1": "Douyin, TikTok, YouTube, Facebook या X में “शेयर” पर टैप करें, फिर “लिंक कॉपी करें” चुनें।",
+  "step2": "लिंक को ऊपर वाले बॉक्स में पेस्ट करें और वीडियो या ऑडियो फ़ॉर्मैट चुनें।",
+  "step3_mac": "“डाउनलोड शुरू करें” पर क्लिक करें। पूरा होने पर आप फ़ाइल चला सकते हैं या Finder में देख सकते हैं।",
+  "step3_other": "“डाउनलोड शुरू करें” पर क्लिक करें। पूरा होने पर आप फ़ाइल चला सकते हैं या फ़ोल्डर में देख सकते हैं।",
+  "faq": "अक्सर पूछे जाने वाले सवाल",
+  "q1": "क्या डाउनलोड किए गए Douyin वीडियो पर वॉटरमार्क होता है?",
+  "a1": "नहीं। यह टूल Douyin का मूल, बिना वॉटरमार्क वाला वीडियो डाउनलोड करता है।",
+  "q2": "क्या मैं Facebook या X के वीडियो डाउनलोड कर सकता हूँ?",
+  "a2": "हाँ, अगर वे सार्वजनिक हैं। जिन वीडियो को देखने के लिए लॉग इन करना पड़ता है (जैसे प्राइवेट या सिर्फ़ दोस्तों के लिए), वे डाउनलोड नहीं हो सकते।",
+  "q3": "क्या मैं Douyin की फ़ोटो पोस्ट डाउनलोड कर सकता हूँ?",
+  "a3": "हाँ। वे एक फ़ोल्डर में सेव होती हैं और हर तस्वीर अलग फ़ाइल होती है।",
+  "q4": "कुछ वीडियो डाउनलोड क्यों नहीं होते?",
+  "a4": "प्राइवेट वीडियो, हटाए गए वीडियो और जिन वीडियो के लिए लॉग इन या उम्र की पुष्टि ज़रूरी है, वे डाउनलोड नहीं हो सकते। नेटवर्क की समस्या हो तो थोड़ी देर बाद फिर से कोशिश करें।",
+  "q5": "क्या यह मेरे अकाउंट की जानकारी इस्तेमाल करता है?",
+  "a5": "आम तौर पर नहीं। यह टूल सिर्फ़ आपके कंप्यूटर पर चलता है और सार्वजनिक वीडियो को मेहमान के तौर पर पढ़ता है। सिर्फ़ तब, जब X की कोई पोस्ट संवेदनशील कंटेंट के रूप में चिह्नित हो और आप “फिर भी डाउनलोड करें (ब्राउज़र का X लॉग इन इस्तेमाल करें)” पर क्लिक करें, यह टूल आपके चुने हुए ब्राउज़र से X की लॉग इन जानकारी (कुकी) कुछ देर के लिए पढ़ता है। यह जानकारी कहीं और सेव नहीं की जाती। लेकिन इसकी वजह से आपका X अकाउंट सीमित या बंद किया जा सकता है।",
+  "q6": "डाउनलोड किए गए वीडियो का इस्तेमाल किसलिए कर सकते हैं?",
+  "a6": "सिर्फ़ निजी तौर पर देखने और सीखने के लिए। शेयर करने, दोबारा अपलोड करने या व्यावसायिक इस्तेमाल से पहले मूल क्रिएटर की अनुमति लें।",
+  "footer": "वीडियो डाउनलोडर　·　सिर्फ़ निजी सीखने के लिए। कृपया क्रिएटर के कॉपीराइट का सम्मान करें।",
+  "paste_hint_mac": "क्लिपबोर्ड नहीं पढ़ा जा सका। पेस्ट करने के लिए ⌘V दबाएँ।",
+  "paste_hint_other": "क्लिपबोर्ड नहीं पढ़ा जा सका। पेस्ट करने के लिए Ctrl+V दबाएँ।",
+  "reveal_mac": "Finder में दिखाएँ",
+  "reveal_other": "फ़ोल्डर में दिखाएँ",
+  "need_link": "पहले वीडियो का लिंक पेस्ट करें।",
+  "bad_lines": "{n} लाइन वीडियो लिंक के रूप में पहचानी नहीं गईं, इसलिए छोड़ दी गईं।",
+  "st_queued": "इंतज़ार में",
+  "st_downloading": "डाउनलोड हो रहा है",
+  "st_converting": "फ़ाइल तैयार हो रही है",
+  "st_processing": "प्रोसेस हो रहा है",
+  "done": "डाउनलोड पूरा हुआ",
+  "open": "खोलें",
+  "play": "चलाएँ",
+  "retry_login": "फिर भी डाउनलोड करें (ब्राउज़र का X लॉग इन इस्तेमाल करें)",
+  "loading_title": "वीडियो की जानकारी पढ़ी जा रही है…",
+  "kind_video": "वीडियो",
+  "kind_audio": "ऑडियो",
+  "kind_album": "फ़ोटो सेट",
+  "note_images": "{n} तस्वीरें",
+  "platform_other": "अन्य",
+  "act_failed": "यह काम नहीं हो सका।",
+  "tech": "(तकनीकी जानकारी: {detail})",
+  "e_yt_bot": "YouTube पुष्टि माँग रहा है कि आप रोबोट नहीं हैं। थोड़ी देर बाद फिर से कोशिश करें, या ब्राउज़र से लॉग इन करें।",
+  "e_private": "यह वीडियो प्राइवेट है, इसलिए डाउनलोड नहीं हो सकता।",
+  "e_not_found": "यह वीडियो मौजूद नहीं है या हटा दिया गया है।",
+  "e_login_required": "इस वीडियो को देखने के लिए लॉग इन ज़रूरी है। यह अभी समर्थित नहीं है।",
+  "e_unsupported": "यह लिंक समर्थित नहीं है। कृपया जाँचें कि यह Douyin, TikTok, YouTube, Facebook या X का वीडियो लिंक है।",
+  "e_timeout": "नेटवर्क कनेक्शन का समय खत्म हो गया। थोड़ी देर बाद फिर से कोशिश करें।",
+  "e_douyin_token": "Douyin से मेहमान एक्सेस नहीं मिल सका। थोड़ी देर बाद फिर से कोशिश करें।",
+  "e_generic": "डाउनलोड नहीं हो सका। थोड़ी देर बाद फिर से कोशिश करें। (तकनीकी जानकारी: {detail})",
+  "e_no_x_login": "{b} में X का लॉग इन नहीं मिला। कृपया पहले {b} में X पर लॉग इन करें, फिर कोशिश करें।",
+  "e_x_sensitive": "X ने इस पोस्ट को संवेदनशील कंटेंट के रूप में चिह्नित किया है, इसलिए डाउनलोड के लिए लॉग इन ज़रूरी है। अगर आप आगे बढ़ते हैं, तो आपका X अकाउंट बंद किया जा सकता है।",
+  "e_cookie_read": "{b} की लॉग इन जानकारी नहीं पढ़ी जा सकी। {tip} (तकनीकी जानकारी: {detail})",
+  "tip_safari_mac": "System Settings → Privacy & Security → Full Disk Access (सिस्टम सेटिंग्स → गोपनीयता और सुरक्षा → फ़ुल डिस्क एक्सेस) में Terminal को चालू करें, फिर वीडियो डाउनलोडर को दोबारा खोलें।",
+  "tip_firefox": "पक्का करें कि आप Firefox में X पर लॉग इन हैं, फिर Firefox को पूरी तरह बंद करके दोबारा कोशिश करें।",
+  "tip_mac_keychain": "पक्का करें कि आप {b} में X पर लॉग इन हैं। अगर Mac पूछे कि Keychain (कीचेन) तक पहुँच की अनुमति दें या नहीं, तो “Allow” पर क्लिक करें।",
+  "tip_win": "पक्का करें कि आप {b} में X पर लॉग इन हैं। अगर लॉग इन जानकारी नहीं पढ़ी जा सके, तो {b} को पूरी तरह बंद करके दोबारा कोशिश करें (Windows कुकी डेटाबेस को लॉक कर देता है)।",
+  "tip_linux": "पक्का करें कि आप {b} में X पर लॉग इन हैं। अगर सिस्टम keyring / libsecret तक पहुँच की अनुमति माँगे, तो अनुमति दें। फिर भी काम न करे, तो {b} बंद करके दोबारा कोशिश करें।",
+  "e_file_not_found": "फ़ाइल नहीं मिली।",
+  "e_file_missing": "फ़ाइल अब मौजूद नहीं है।",
+  "e_unknown_action": "अज्ञात काम।",
+  "e_open_failed": "खोला नहीं जा सका।",
+  "e_folder_failed": "फ़ोल्डर नहीं खोला जा सका।",
+  "e_bad_link": "लिंक पहचाना नहीं जा सका। कृपया वीडियो का पूरा पता या शेयर टेक्स्ट पेस्ट करें।"
+ }
+};
+const LANGS=Object.keys(I18N);
+function pickLang(){
+  const saved=localStorage.lang;
+  if(saved&&I18N[saved])return saved;
+  return 'zh-Hant';
+}
+let LANG=pickLang();
+function T(k,p){
+  let s=(I18N[LANG]&&I18N[LANG][k]);
+  if(s==null)s=I18N['zh-Hant'][k];
+  if(s==null)return k;
+  if(p)s=s.replace(/\{(\w+)\}/g,(m,n)=>p[n]!=null?String(p[n]):m);
+  return s;
+}
+function applyLang(){
+  const html=document.documentElement;
+  html.lang=LANG;
+  document.title=T('title');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=T(el.dataset.i18n)});
+  document.getElementById('u').placeholder=T('placeholder');
+  document.getElementById('savedir').textContent=SAVE_DIR;
+  document.getElementById('step3').textContent=T(OS==='macos'?'step3_mac':'step3_other');
+  document.getElementById('lang').value=LANG;
+  document.getElementById('msg').textContent='';
+}
+function setLang(l){if(!I18N[l])return;LANG=l;localStorage.lang=l;applyLang();refresh(true)}
+const ST={queued:'st_queued',downloading:'st_downloading',converting:'st_converting'};
+const KIND_ZH={'影片':'video','音訊':'audio','圖集':'album'};
+function platName(p){if(p==='抖音')return T('douyin');if(p==='其他')return T('platform_other');return p||''}
+function kindName(j){const c=j.kind_code||KIND_ZH[j.kind];return c?T('kind_'+c):(j.kind||'')}
+function noteText(j){if(j.image_count)return T('note_images',{n:j.image_count});return j.note||''}
+function errText(o){
+  if(!o)return T('act_failed');
+  const c=o.error_code,p=Object.assign({},o.error_params||{});
+  if(c&&T('e_'+c)!=='e_'+c){
+    if(c==='cookie_read')p.tip=T(p.tip||'',{b:p.b});
+    let s=T('e_'+c,p);
+    if((c==='open_failed'||c==='folder_failed')&&p.detail)s+=' '+T('tech',{detail:p.detail});
+    return s;
+  }
+  return o.error||T('act_failed');
+}
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function dur(s){if(!s)return'';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
 function size(b){if(!b)return'';return b>1048576?(b/1048576).toFixed(1)+' MB':(b/1024).toFixed(0)+' KB'}
-async function pasteClip(){try{const t=await navigator.clipboard.readText();const u=document.getElementById('u');u.value=(u.value?u.value+'\n':'')+t}catch(e){document.getElementById('msg').textContent=PASTE_HINT}}
+async function pasteClip(){try{const t=await navigator.clipboard.readText();const u=document.getElementById('u');u.value=(u.value?u.value+'\n':'')+t}catch(e){document.getElementById('msg').textContent=T(OS==='macos'?'paste_hint_mac':'paste_hint_other')}}
 async function go(){
   const t=document.getElementById('u').value.trim(),mode=document.getElementById('mode').value,msg=document.getElementById('msg');
-  msg.textContent='';if(!t){msg.textContent='請先貼上影片連結。';return}
+  msg.textContent='';if(!t){msg.textContent=T('need_link');return}
   let bad=0;
   for(const line of t.split('\n')){if(!line.trim())continue;
     const r=await fetch('/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:line,mode})});
     if(!r.ok)bad++;}
-  if(bad)msg.textContent=`有 ${bad} 行未能識別為影片連結，已略過。`;
+  if(bad)msg.textContent=T('bad_lines',{n:bad});
   document.getElementById('u').value='';refresh();
 }
-const OS='{{OS}}';
-const BR={{BROWSERS_JSON}};
-const PASTE_HINT={{PASTE_HINT_JSON}};
-const REVEAL_LABEL={{REVEAL_LABEL_JSON}};
 function detectBr(){
   const allowed=new Set(BR.map(b=>b[0]));
   const pick=id=>allowed.has(id)?id:BR[0][0];
@@ -132,7 +767,7 @@ function detectBr(){
 }
 if(!localStorage.brManual||!BR.some(b=>b[0]===localStorage.br))localStorage.br=detectBr();
 async function retryLogin(id){const s=document.getElementById('br_'+id),b=s?s.value:BR[0][0];localStorage.br=b;await fetch(`/retry_login/${id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({browser:b})});refresh()}
-async function showActErr(r){let t='操作失敗。';try{const d=await r.json();if(d&&d.error)t=d.error}catch(e){}document.getElementById('msg').textContent=t}
+async function showActErr(r){let d=null;try{d=await r.json()}catch(e){}document.getElementById('msg').textContent=errText(d)}
 async function act(id,a){const r=await fetch(`/action/${id}/${a}`,{method:'POST'});if(!r.ok)return showActErr(r)}
 async function openFolder(){const r=await fetch('/open');if(!r.ok)return showActErr(r)}
 async function clearDone(){await fetch('/clear',{method:'POST'});refresh()}
@@ -140,20 +775,23 @@ let hold=false;
 document.addEventListener('focusin',e=>{if(e.target.matches('#list select'))hold=true});
 document.addEventListener('focusout',e=>{if(e.target.matches('#list select'))hold=false});
 document.addEventListener('change',e=>{if(e.target.matches('#list select'))setTimeout(()=>{hold=false},300)});
-async function refresh(){
-  if(hold)return;
+async function refresh(force){
+  if(hold&&!force)return;
   const r=await (await fetch('/jobs')).json(),el=document.getElementById('list');
-  if(!r.length){el.innerHTML='<div class="empty">尚未有下載記錄</div>';return}
+  if(!r.length){el.innerHTML=`<div class="empty">${esc(T('empty'))}</div>`;return}
+  const reveal=esc(T(OS==='macos'?'reveal_mac':'reveal_other'));
   el.innerHTML=r.map(j=>{
-    const meta=[j.platform,j.kind||'',dur(j.duration),size(j.size),j.note||''].filter(Boolean).join('　·　');
+    const meta=[platName(j.platform),kindName(j),dur(j.duration),size(j.size),noteText(j)].filter(Boolean).join('　·　');
+    const isAlbum=(j.kind_code||KIND_ZH[j.kind])==='album';
     let st;
-    if(j.status==='done')st=`<div class="status ok">✓ 下載完成</div><div class="acts"><button class="ghost small" onclick="act('${j.id}','open')">${j.kind==='圖集'?'開啟':'播放'}</button><button class="ghost small" onclick="act('${j.id}','reveal')">${REVEAL_LABEL}</button></div>`;
-    else if(j.status==='error')st=`<div class="status err">✕ ${esc(j.error)}</div>`+(j.need_login?`<div class="acts"><select id="br_${j.id}" class="small" onchange="localStorage.br=this.value;localStorage.brManual=1">${BR.map(b=>`<option value="${b[0]}"${b[0]===(localStorage.br||BR[0][0])?' selected':''}>${b[1]}</option>`).join('')}</select><button class="ghost small" onclick="retryLogin('${j.id}')">仍然下載（使用瀏覽器的 X 登入）</button></div>`:'');
-    else st=`<div class="status">${ST[j.status]||'處理中'}${j.status==='downloading'?'　'+j.progress+'%':'…'}</div><div class="bar"><div style="width:${j.status==='converting'?100:j.progress}%"></div></div>`;
+    if(j.status==='done')st=`<div class="status ok">✓ ${esc(T('done'))}</div><div class="acts"><button class="ghost small" onclick="act('${j.id}','open')">${esc(T(isAlbum?'open':'play'))}</button><button class="ghost small" onclick="act('${j.id}','reveal')">${reveal}</button></div>`;
+    else if(j.status==='error')st=`<div class="status err">✕ ${esc(errText(j))}</div>`+(j.need_login?`<div class="acts"><select id="br_${j.id}" class="small" onchange="localStorage.br=this.value;localStorage.brManual=1">${BR.map(b=>`<option value="${b[0]}"${b[0]===(localStorage.br||BR[0][0])?' selected':''}>${b[1]}</option>`).join('')}</select><button class="ghost small" onclick="retryLogin('${j.id}')">${esc(T('retry_login'))}</button></div>`:'');
+    else st=`<div class="status">${esc(T(ST[j.status]||'st_processing'))}${j.status==='downloading'?'　'+j.progress+'%':'…'}</div><div class="bar"><div style="width:${j.status==='converting'?100:j.progress}%"></div></div>`;
     const img=j.thumb?`<img class="thumb" src="${esc(j.thumb)}" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`:'<div class="thumb"></div>';
-    return `<div class="job">${img}<div class="info"><div class="title">${esc(j.title||'正在讀取影片資料…')}</div><div class="meta">${esc(meta)}</div>${st}</div></div>`;
+    return `<div class="job">${img}<div class="info"><div class="title">${esc(j.title||T('loading_title'))}</div><div class="meta">${esc(meta)}</div>${st}</div></div>`;
   }).join('');
 }
 document.getElementById('u').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))go()});
+applyLang();
 setInterval(refresh,1200);refresh();
 </script></body></html>
