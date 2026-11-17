@@ -35,14 +35,19 @@ jobs:
           python app.py > server.log 2>&1 &
           echo $! > app.pid
 
-      - name: Start app (Windows)
+      - name: Run smoke test (Unix)
+        if: runner.os != 'Windows'
+        run: python tests/smoke_test.py
+
+      - name: Start app and run smoke test (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          Start-Process -FilePath "python" -ArgumentList "app.py" -WorkingDirectory "$env:GITHUB_WORKSPACE" -RedirectStandardOutput "server.log" -RedirectStandardError "server-err.log" -WindowStyle Hidden
-
-      - name: Run smoke test
-        run: python tests/smoke_test.py
+          $p = Start-Process -FilePath "python" -ArgumentList "app.py" -WorkingDirectory "$env:GITHUB_WORKSPACE" -RedirectStandardOutput "server.log" -RedirectStandardError "server-err.log" -WindowStyle Hidden -PassThru
+          python tests/smoke_test.py
+          $code = $LASTEXITCODE
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          exit $code
 
       - name: Print server logs (Unix)
         if: always() && runner.os != 'Windows'

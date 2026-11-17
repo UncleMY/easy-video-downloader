@@ -29,7 +29,7 @@
 - 作業系統：
   - **macOS：** 已在配備 Apple 晶片（Apple Silicon）的 Mac 上測試。
   - **Linux：** 已測試。
-  - **Windows ：尚待自動測試結果 / pending automated test**
+  - **Windows：已通過 GitHub Actions 自動測試（windows-latest，以 start.bat 啟動並成功下載影片）**
 
 ## 安裝方法
 
@@ -77,7 +77,7 @@ sudo apt install python3 python3-venv python3-pip
 4. 第一次啟動可能需要數分鐘。請保持黑色的命令視窗開啟，不要關閉。
 5. 瀏覽器應會打開 http://localhost:8000 ；若沒有，請自行在瀏覽器輸入該網址。
 
-> **Windows ：尚待自動測試結果 / pending automated test**
+> **Windows：已通過 GitHub Actions 自動測試（windows-latest，以 start.bat 啟動並成功下載影片）**
 
 ## 使用方法
 
@@ -168,7 +168,7 @@ Videos that require an account to watch (for example private videos, or posts li
 - Operating systems:
   - **macOS:** Tested on a Mac with Apple silicon.
   - **Linux:** Tested.
-  - **Windows ：尚待自動測試結果 / pending automated test**
+  - **Windows: passed automated testing on GitHub Actions (windows-latest; started with start.bat and downloaded a video successfully)**
 
 ## Install and start
 
@@ -216,7 +216,7 @@ sudo apt install python3 python3-venv python3-pip
 4. The first launch may take a few minutes. Leave the black command window open; do not close it.
 5. Your browser should open http://localhost:8000 ; if it does not, enter that address yourself.
 
-> **Windows ：尚待自動測試結果 / pending automated test**
+> **Windows: passed automated testing on GitHub Actions (windows-latest; started with start.bat and downloaded a video successfully)**
 
 ## How to use
 
