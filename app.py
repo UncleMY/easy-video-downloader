@@ -569,6 +569,10 @@ def run_proc(jid, cmd, on_line=None, timeout=None):
     check_ctrl(jid)
     return p.returncode, '\n'.join(out)
 
+def error_lines(text):
+    """取出 yt-dlp 輸出中的 ERROR 行。行內可能夾有 \\r（str.splitlines 會把它當作換行，令錯誤文字被截斷），所以只用 \\n 分行。"""
+    return [l.replace('\r', ' ').strip() for l in text.split('\n') if 'ERROR' in l]
+
 def run_json(jid, cmd, timeout=180, keep=None):
     """執行 yt-dlp -J，stdout 為 JSON，stderr 為錯誤。"""
     check_ctrl(jid)
@@ -586,7 +590,7 @@ def run_json(jid, cmd, timeout=180, keep=None):
     err = se.decode('utf-8', 'replace')
     txt = so.decode('utf-8', 'replace').strip()
     if p.returncode != 0 or not txt:
-        lines = [l for l in err.splitlines() if 'ERROR' in l] or err.strip().splitlines()[-3:]
+        lines = error_lines(err) or err.strip().splitlines()[-3:]
         raise Exception('\n'.join(lines) or f'yt-dlp exit {p.returncode}')
     # yt-dlp 可能在 JSON 之前輸出其他文字
     txt = txt[txt.index('{'):]
@@ -1128,7 +1132,7 @@ def ytdlp_download(job):
     rc, out = run_proc(jid, cmd, on_line)
     fn = final.get('file')
     if not fn or not os.path.exists(fn):
-        errs = [l.replace('\r', ' ').strip() for l in out.splitlines() if 'ERROR' in l]   # 行內的 \r 會令錯誤文字被吃掉
+        errs = error_lines(out)
         raise Exception('\n'.join(errs[-3:]) or out[-300:] or f'yt-dlp exit {rc}')
     job.update(status='done', file=fn, kind='音訊' if mode == 'audio' else '影片', kind_code='audio' if mode == 'audio' else 'video', progress=100)
 

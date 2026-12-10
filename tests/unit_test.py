@@ -155,6 +155,9 @@ check("Bilibili CDN rejection (HTTP 567 / 403) triggers the web-api fallback",
                                                   "ERROR: unable to download video data: HTTP Error 403: Forbidden"))
       and not app.BILI_CDN_REJECT.search("ERROR: ffmpeg not found"))
 
+check("error_lines keeps text after an embedded carriage return",
+      app.error_lines("ERROR: \r[download] Got error: HTTP Error 567: Unknown Status. Giving up\nok") == ["ERROR:  [download] Got error: HTTP Error 567: Unknown Status. Giving up"])
+
 # 網頁：每種語言都有新的錯誤訊息
 import re as _re, json as _json
 _html = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "index.html"), encoding="utf-8").read()
