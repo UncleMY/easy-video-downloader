@@ -902,6 +902,20 @@ def bili_parse(url):
     key = ('bvid', m.group(1)) if m else ('aid', a.group(1))
     return key, (int(p.group(1)) if p else None)
 
+def bili_name_parts(job, pl):
+    """yt-dlp 的 Bilibili 分集清單沒有集名及長度；用官方網頁介面補上（失敗時維持原樣）。"""
+    try:
+        key, _ = bili_parse(job['url'])
+        pages = {pg['page']: pg for pg in (bili_api('/x/web-interface/view', job, {key[0]: key[1]}).get('pages') or [])}
+        for e in pl['entries']:
+            m = re.search(r'[?&]p=(\d+)', e.get('url') or '')
+            pg = pages.get(int(m.group(1))) if m else None
+            if pg:
+                e['title'] = clean_title(pg.get('part'), e.get('title') or f'P{pg["page"]}')
+                e['duration'] = pg.get('duration') or e.get('duration')
+    except Exception:
+        pass
+
 def bili_probe_api(job):
     key, page = bili_parse(job['url'])
     d = bili_api('/x/web-interface/view', job, {key[0]: key[1]})
@@ -1169,7 +1183,10 @@ def probe(job):
     if job['platform'] == 'Bilibili' and job.get('_bili_api'):
         return bili_probe_api(job)
     try:
-        return ytdlp_probe(job)
+        pl = ytdlp_probe(job)
+        if pl and job['platform'] == 'Bilibili':
+            bili_name_parts(job, pl)
+        return pl
     except Interrupted:
         raise
     except Exception as e:

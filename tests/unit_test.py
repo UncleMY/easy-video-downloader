@@ -141,6 +141,15 @@ app.handle_error(j3, Exception("ERROR: [BiliBili] x: Unable to download webpage:
 check("failed job: code, tech text kept, no title", j3["error_code"] == "ssl_cert" and "CERTIFICATE_VERIFY_FAILED" in j3["error_tech"] and not j3.get("title"))
 check("error_tech is public (shown behind Details)", "error_tech" in app.public(j3))
 
+# yt-dlp 路線的 Bilibili 分集清單：用網頁介面補上集名及長度
+_orig_bili_api = app.bili_api
+app.bili_api = lambda path, job, params: {"pages": [{"page": 1, "part": "第一季", "duration": 18858}, {"page": 2, "part": "第二季", "duration": 12935}, {"page": 3, "part": "第三季", "duration": 7496}]}
+_pl = {"entries": [{"url": "https://www.bilibili.com/video/BV1tK1Pz9EKR?p=%d" % i, "title": "#%d" % i, "duration": None} for i in (1, 2, 3)]}
+app.bili_name_parts({"url": USER_URL, "id": "x"}, _pl)
+check("bili_name_parts fills part titles and durations",
+      [e["title"] for e in _pl["entries"]] == ["第一季", "第二季", "第三季"] and [e["duration"] for e in _pl["entries"]] == [18858, 12935, 7496])
+app.bili_api = _orig_bili_api
+
 # 網頁：每種語言都有新的錯誤訊息
 import re as _re, json as _json
 _html = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "index.html"), encoding="utf-8").read()
