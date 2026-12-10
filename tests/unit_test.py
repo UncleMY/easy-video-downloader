@@ -150,6 +150,11 @@ check("bili_name_parts fills part titles and durations",
       [e["title"] for e in _pl["entries"]] == ["第一季", "第二季", "第三季"] and [e["duration"] for e in _pl["entries"]] == [18858, 12935, 7496])
 app.bili_api = _orig_bili_api
 
+check("Bilibili CDN rejection (HTTP 567 / 403) triggers the web-api fallback",
+      all(app.BILI_CDN_REJECT.search(x) for x in ("ERROR: [download] Got error: HTTP Error 567: Unknown Status. Giving up after 10 retries",
+                                                  "ERROR: unable to download video data: HTTP Error 403: Forbidden"))
+      and not app.BILI_CDN_REJECT.search("ERROR: ffmpeg not found"))
+
 # 網頁：每種語言都有新的錯誤訊息
 import re as _re, json as _json
 _html = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "index.html"), encoding="utf-8").read()

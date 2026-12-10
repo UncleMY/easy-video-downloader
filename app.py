@@ -1128,7 +1128,7 @@ def ytdlp_download(job):
     rc, out = run_proc(jid, cmd, on_line)
     fn = final.get('file')
     if not fn or not os.path.exists(fn):
-        errs = [l for l in out.splitlines() if 'ERROR' in l]
+        errs = [l.replace('\r', ' ').strip() for l in out.splitlines() if 'ERROR' in l]   # 行內的 \r 會令錯誤文字被吃掉
         raise Exception('\n'.join(errs[-3:]) or out[-300:] or f'yt-dlp exit {rc}')
     job.update(status='done', file=fn, kind='音訊' if mode == 'audio' else '影片', kind_code='audio' if mode == 'audio' else 'video', progress=100)
 
@@ -1195,6 +1195,8 @@ def probe(job):
             return bili_probe_api(job)
         raise
 
+BILI_CDN_REJECT = re.compile(r'HTTP Error (4\d\d|5\d\d)|Unknown Status', re.I)
+
 def run_job(jid, gen=None):
     job = jobs.get(jid)
     if not job: return
@@ -1257,7 +1259,21 @@ def _run(job):
     elif job.get('_bili_api'):
         bili_download_api(job)
     else:
-        ytdlp_download(job)
+        try:
+            ytdlp_download(job)
+        except (Interrupted, NeedConfirm):
+            raise
+        except Exception as e:
+            # Bilibili 的下載伺服器有時會拒絕 yt-dlp（HTTP 567、403 等），改用官方網頁介面下載
+            if job['platform'] == 'Bilibili' and BILI_CDN_REJECT.search(strip_ansi(e)):
+                cleanup_temp(job); drop_info(job)
+                job['_bili_api'] = True; job['route'] = 'web-api'
+                check_ctrl(jid)
+                if bili_probe_api(job): raise Exception('NO_ENTRIES')
+                job['status'] = 'downloading'; job['progress'] = 0
+                bili_download_api(job)
+            else:
+                raise
     if job.get('file') and os.path.isfile(job['file']): job['size'] = os.path.getsize(job['file'])
     for k in ('speed', 'eta'): job[k] = None
     # 字幕
