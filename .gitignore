@@ -8,3 +8,8 @@ server.log
 *backup*
 .DS_Store
 downloads
+build/
+dist/
+*.spec
+packaging/windows/*.isl
+packaging/windows/*.islu

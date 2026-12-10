@@ -295,6 +295,29 @@ def check_bilibili():
         print(f"::warning::{msg}")
 
 
+# Installer CI: also make sure the bundled yt-dlp + ffmpeg path works (TikTok,
+# then YouTube). Site blocks are only warnings; errors that point at a broken
+# bundle (missing module, crash) fail the test.
+BROKEN_NEEDLES = ("no module named", "traceback", "modulenotfounderror", "importerror",
+                  "ffmpeg not found", "ffmpeg: ", "is not recognized", "permission denied")
+
+
+def check_ytdlp():
+    for url, mode in (TIKTOK, ("https://www.youtube.com/watch?v=jNQXAC9IVRw", "h264")):
+        jid, err = start_download(url, mode)
+        if not jid:
+            print(f"::warning::yt-dlp download could not be queued: {err}")
+            continue
+        kind, job = wait_one(jid, time.time() + 180)
+        if kind == "ok":
+            print(f"YTDLP_OK {url} size={job_size(job)}")
+            return
+        e = ((job or {}).get("error") or "").lower()
+        if any(n in e for n in BROKEN_NEEDLES):
+            raise SystemExit(f"yt-dlp path looks broken for {url}: {(job or {}).get('error')}")
+        print(f"::warning::YTDLP_NOT_DOWNLOADED {url} ({kind}): {(job or {}).get('error')}")
+
+
 def main():
     print(f"Smoke test against {BASE} (platform={sys.platform})")
     wait_for_server()
@@ -304,6 +327,8 @@ def main():
     check_stop_and_delete()
     downloaded = run_downloads()
     check_bilibili()
+    if os.environ.get("SMOKE_YTDLP"):
+        check_ytdlp()
     if downloaded:
         print("Smoke test passed.")
     else:

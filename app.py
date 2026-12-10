@@ -11,8 +11,11 @@ from flask import Flask, request, jsonify
 import yt_dlp, imageio_ffmpeg
 from opencc import OpenCC
 
-APP_VERSION = '1.1.0'
+APP_VERSION = '1.2.0'
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
+# 安裝版（PyInstaller 打包）：程式檔案在唯讀的安裝資料夾，網頁檔在 _MEIPASS
+FROZEN = bool(getattr(sys, 'frozen', False))
+RES_DIR = getattr(sys, '_MEIPASS', APP_DIR)
 DEFAULT_SAVE_DIR = os.environ.get('EVD_SAVE_DIR') or os.path.expanduser("~/Downloads/影片下載")
 # 設定及下載歷史存放在用戶資料夾（不在程式資料夾），更新程式時不會遺失
 DATA_DIR = os.environ.get('EVD_DATA_DIR') or os.path.join(os.path.expanduser('~'), '.easy-video-downloader')
@@ -22,7 +25,7 @@ FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 S2T = OpenCC('s2hk')
 MUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
 DUA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
-TTWID_FILE = os.path.join(APP_DIR, 'ttwid.txt')
+TTWID_FILE = os.path.join(DATA_DIR if FROZEN else APP_DIR, 'ttwid.txt')
 app = Flask(__name__)
 jobs = {}
 CTRL = {}            # 每個工作的控制資料（子程序、暫停／停止要求），不會傳到網頁
@@ -254,7 +257,10 @@ def get_ttwid(url, fresh=False):
         except Exception:
             pass
         if not tt:
-            from playwright.sync_api import sync_playwright
+            try:
+                from playwright.sync_api import sync_playwright
+            except ImportError:   # 安裝版沒有附帶 Playwright
+                raise Exception('DOUYIN_TOKEN 無法取得抖音訪客憑證，請稍後再試。')
             with sync_playwright() as p:
                 b = p.chromium.launch(headless=True)
                 c = b.new_context(user_agent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36')
@@ -266,7 +272,7 @@ def get_ttwid(url, fresh=False):
                 b.close()
             tt = v[0] if v else None
         if not tt: raise Exception('DOUYIN_TOKEN 無法取得抖音訪客憑證，請稍後再試。')
-        os.makedirs(APP_DIR, exist_ok=True)
+        os.makedirs(os.path.dirname(TTWID_FILE), exist_ok=True)
         with open(TTWID_FILE, 'w', encoding='utf-8') as _f:
             _f.write(tt)
         return tt
@@ -470,17 +476,65 @@ def _installed_ytdlp_version():
     except Exception:
         return UPDATE['version']
 
+YTDLP_DIR = os.path.join(DATA_DIR, 'yt-dlp')   # 安裝版：更新後的 yt-dlp 放在這裏
+
+def frozen_update(latest, info):
+    """安裝版不能用 pip，改為下載 yt-dlp 官方 wheel（純 Python），驗證 SHA-256 後解壓到用戶資料夾。
+    下次啟動 yt-dlp 時，launcher.py 會優先載入這個版本。"""
+    import zipfile, tempfile
+    whl = next((u for u in info.get('urls', []) if u.get('packagetype') == 'bdist_wheel'
+                and u.get('filename', '').endswith('-py3-none-any.whl')), None)
+    if not whl: return False
+    os.makedirs(YTDLP_DIR, exist_ok=True)
+    target = os.path.join(YTDLP_DIR, latest)
+    tmp = tempfile.mkdtemp(prefix='new-', dir=YTDLP_DIR)
+    try:
+        r = urllib.request.urlopen(urllib.request.Request(whl['url'], headers={'User-Agent': 'easy-video-downloader'}), timeout=120)
+        data = r.read()
+        if hashlib.sha256(data).hexdigest() != (whl.get('digests') or {}).get('sha256'): return False
+        fn = os.path.join(tmp, 'w.whl')
+        with open(fn, 'wb') as f: f.write(data)
+        with zipfile.ZipFile(fn) as z:
+            names = [n for n in z.namelist() if n.startswith('yt_dlp/')]
+            for n in names:
+                if '..' in n or n.startswith('/'): return False
+            z.extractall(os.path.join(tmp, 'lib'), members=names)
+        lib = os.path.join(tmp, 'lib')
+        r2 = subprocess.run([sys.executable, '-m', 'yt_dlp', '--version'], capture_output=True, timeout=120,
+                            env=dict(os.environ, EVD_YTDLP_PATH=lib))
+        if r2.returncode != 0 or _ver_tuple(r2.stdout.decode('utf-8', 'ignore')) != _ver_tuple(latest): return False
+        shutil.rmtree(target, ignore_errors=True)
+        os.replace(lib, target)
+        with open(os.path.join(YTDLP_DIR, 'current.tmp'), 'w', encoding='utf-8') as f: f.write(latest)
+        os.replace(os.path.join(YTDLP_DIR, 'current.tmp'), os.path.join(YTDLP_DIR, 'current'))
+        for d in os.listdir(YTDLP_DIR):   # 只保留目前版本
+            p = os.path.join(YTDLP_DIR, d)
+            if os.path.isdir(p) and d != latest and not p.startswith(tmp):
+                shutil.rmtree(p, ignore_errors=True)
+        return True
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
 def auto_update():
     try:
         in_venv = sys.prefix != getattr(sys, 'base_prefix', sys.prefix)
-        if os.environ.get('EVD_NO_UPDATE') or not in_venv:
+        if os.environ.get('EVD_NO_UPDATE') or not (in_venv or FROZEN):
             UPDATE['state'] = 'skipped'; return
         UPDATE['state'] = 'checking'
         r = urllib.request.urlopen(urllib.request.Request('https://pypi.org/pypi/yt-dlp/json', headers={'User-Agent': 'easy-video-downloader'}), timeout=20)
-        latest = json.load(r)['info']['version']
+        info = json.load(r)
+        latest = info['info']['version']
         UPDATE['latest'] = latest
-        if _ver_tuple(latest) <= _ver_tuple(UPDATE['version']):
+        # EVD_TEST_UPDATE_FROM 只供測試：假裝目前版本較舊，以測試更新流程
+        if _ver_tuple(latest) <= _ver_tuple(os.environ.get('EVD_TEST_UPDATE_FROM') or UPDATE['version']):
             UPDATE['state'] = 'latest'; return
+        if FROZEN:
+            # 新版下載及測試完成後才切換，下載中的工作不受影響
+            UPDATE['state'] = 'updating'
+            ok = frozen_update(latest, info)
+            UPDATE['version'] = _installed_ytdlp_version()
+            UPDATE['state'] = 'updated' if ok and _ver_tuple(UPDATE['version']) >= _ver_tuple(latest) else 'failed'
+            return
         UPDATE['state'] = 'updating'
         res = subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '--disable-pip-version-check', '--upgrade', 'yt-dlp'],
                              capture_output=True, timeout=300)
@@ -493,7 +547,7 @@ def auto_update():
 
 def wait_for_update():
     # 更新期間 pip 會暫時移除舊版，等它完成（最多 90 秒）才啟動 yt-dlp
-    if UPDATE['state'] == 'updating':
+    if UPDATE['state'] == 'updating' and not FROZEN:
         UPDATE_DONE.wait(90)
 
 # ---------- 檔案 ----------
@@ -1081,7 +1135,7 @@ def handle_error(job, e):
     else:
         job.update(status='error', **friendly_info(err))
 
-PAGE = open(os.path.join(APP_DIR, 'index.html'), encoding='utf-8').read()
+PAGE = open(os.path.join(RES_DIR, 'index.html'), encoding='utf-8').read()
 
 def render_page():
     osname = current_os()
@@ -1099,6 +1153,24 @@ def render_page():
 @app.route('/')
 def index():
     return render_page()
+
+@app.route('/ping')
+def ping():
+    # 讓 launcher 判斷 8000 埠上的是否本程式
+    return jsonify(app='easy-video-downloader', version=APP_VERSION)
+
+def active_jobs():
+    return [j for j in jobs.values() if j.get('status') in ('queued', 'probing', 'downloading', 'converting', 'subs')]
+
+def stop_all():
+    """結束程式前停止所有下載，並刪除未完成的暫存檔。"""
+    for jid, job in list(jobs.items()):
+        c = CTRL.get(jid)
+        if not c: continue
+        c['act'] = 'stop'
+        kill_tree(c.get('proc'))
+        try: cleanup_temp(job)
+        except Exception: pass
 
 @app.route('/browsers')
 def list_browsers():

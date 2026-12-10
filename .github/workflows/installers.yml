@@ -1,0 +1,226 @@
+name: installers
+
+# 建立及測試 Windows／macOS 安裝版；推送 v* 標籤時，測試全部通過後建立 Release 草稿。
+# Build and test the Windows and macOS installers; on a v* tag, create a draft release once every test passes.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: windows installer (build + install + smoke)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install build tools
+        run: pip install -r packaging/requirements-build.txt
+
+      - name: Build app (PyInstaller)
+        run: python packaging/build.py
+
+      - name: Self-test the built app
+        shell: pwsh
+        run: |
+          $env:EVD_DATA_DIR = "$env:RUNNER_TEMP\evd-selftest"
+          $p = Start-Process -FilePath "dist\EasyVideoDownloader\EasyVideoDownloader.exe" -ArgumentList "--selftest" -Wait -PassThru
+          Get-Content -Encoding utf8 "$env:EVD_DATA_DIR\app.log"
+          if ($p.ExitCode -ne 0) { Write-Error "selftest failed"; exit 1 }
+
+      - name: Get Inno Setup and language files
+        shell: pwsh
+        run: |
+          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress | Out-Null
+            $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          }
+          Write-Host "ISCC: $($iscc.FullName)"
+          "ISCC=$($iscc.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          # 中文及印地文的翻譯檔不隨 Inno Setup 安裝，從官方原始碼庫下載 / Chinese and Hindi files are not installed with Inno Setup
+          $base = "https://raw.githubusercontent.com/jrsoftware/issrc/is-6_7_4/Files/Languages/Unofficial"
+          foreach ($f in "ChineseTraditional.isl", "ChineseSimplified.isl", "Hindi.islu") {
+            try { Invoke-WebRequest "$base/$f" -OutFile "packaging\windows\$f" } catch { Write-Host "::warning::could not download $f" }
+          }
+
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $ver = (Select-String -Path app.py -Pattern "APP_VERSION = '([^']+)'").Matches[0].Groups[1].Value
+          & $env:ISCC "/DAppVersion=$ver" "packaging\windows\evd.iss"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-Item dist\easy-video-downloader-windows-setup.exe | Format-List Name, Length
+
+      - name: Install silently and check shortcuts
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\easy-video-downloader-windows-setup.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Write-Error "installer exit code $($p.ExitCode)"; exit 1 }
+          $exe = "$env:LOCALAPPDATA\Programs\Easy Video Downloader\EasyVideoDownloader.exe"
+          if (-not (Test-Path $exe)) { Write-Error "not installed: $exe"; exit 1 }
+          Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\*.lnk" | ForEach-Object { $_.Name }
+          Get-ChildItem "$env:USERPROFILE\Desktop\*.lnk" | ForEach-Object { $_.Name }
+          if (-not (Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\*.lnk" | Where-Object { $_.Name -match "Video|下載|下载|ダウンローダー|Baixador|डाउनलोडर" })) { Write-Error "Start Menu shortcut missing"; exit 1 }
+          "EVD_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Run installed app (with window) and smoke test
+        shell: pwsh
+        env:
+          SMOKE_SERVER_WAIT: "180"
+          SMOKE_YTDLP: "1"
+        run: |
+          $env:EVD_NO_BROWSER = "1"
+          $env:EVD_TEST_UPDATE_FROM = "2020.1.1"
+          $p = Start-Process -FilePath $env:EVD_EXE -PassThru
+          python tests/smoke_test.py
+          $code = $LASTEXITCODE
+          $s = Invoke-RestMethod http://127.0.0.1:8000/settings
+          Write-Host "update: $($s.update | ConvertTo-Json -Compress)"
+          $log = Get-Content -Raw -Encoding utf8 "$env:USERPROFILE\.easy-video-downloader\app.log"
+          Write-Host "===== app.log ====="; Write-Host $log
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Get-Process EasyVideoDownloader -ErrorAction SilentlyContinue | Stop-Process -Force
+          if ($code -ne 0) { exit $code }
+          if ($log -notmatch "EVD_GUI_SHOWN") { Write-Error "the window was not shown"; exit 1 }
+          if ($s.update.state -ne "updated") { Write-Error "yt-dlp update path failed: $($s.update.state)"; exit 1 }
+          if (-not (Test-Path "$env:USERPROFILE\.easy-video-downloader\yt-dlp\current")) { Write-Error "updated yt-dlp missing"; exit 1 }
+
+      - name: Uninstall silently
+        shell: pwsh
+        run: |
+          $dir = "$env:LOCALAPPDATA\Programs\Easy Video Downloader"
+          $p = Start-Process -FilePath "$dir\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+          Start-Sleep 3
+          if (Test-Path "$dir\EasyVideoDownloader.exe") { Write-Error "uninstall left the program behind"; exit 1 }
+          Write-Host "uninstalled (exit $($p.ExitCode))"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/easy-video-downloader-windows-setup.exe
+          if-no-files-found: error
+
+  mac:
+    name: mac installer ${{ matrix.arch }} (build + dmg + smoke)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            arch: arm64
+            asset: easy-video-downloader-mac.dmg
+          - os: macos-15-intel
+            arch: x86_64
+            asset: easy-video-downloader-mac-intel.dmg
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install build tools
+        run: |
+          pip install -r packaging/requirements-build.txt
+          brew install create-dmg || echo "::warning::create-dmg not installed; plain dmg will be used"
+
+      - name: Build app (PyInstaller)
+        run: |
+          python packaging/build.py
+          file "dist/Easy Video Downloader.app/Contents/MacOS/Easy Video Downloader"
+          du -sh "dist/Easy Video Downloader.app"
+
+      - name: Self-test the built app
+        run: |
+          EVD_DATA_DIR="$RUNNER_TEMP/evd-selftest" "dist/Easy Video Downloader.app/Contents/MacOS/Easy Video Downloader" --selftest
+
+      - name: Build dmg
+        run: |
+          bash packaging/mac/make_dmg.sh "dist/${{ matrix.asset }}"
+          ls -la dist
+
+      - name: Mount dmg, copy to Applications, run and smoke test
+        env:
+          SMOKE_SERVER_WAIT: "180"
+          SMOKE_YTDLP: "1"
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/evdmnt "dist/${{ matrix.asset }}"
+          ls -la /tmp/evdmnt
+          ditto "/tmp/evdmnt/Easy Video Downloader.app" "/Applications/Easy Video Downloader.app"
+          hdiutil detach /tmp/evdmnt
+          codesign --verify --deep --strict "/Applications/Easy Video Downloader.app" && echo "ad-hoc signature ok"
+          spctl --assess --type execute -vv "/Applications/Easy Video Downloader.app" || echo "Gatekeeper rejects it as expected (no paid signing)"
+          BIN="/Applications/Easy Video Downloader.app/Contents/MacOS/Easy Video Downloader"
+          EVD_NO_BROWSER=1 EVD_TEST_UPDATE_FROM=2020.1.1 "$BIN" > "$RUNNER_TEMP/app.out" 2>&1 &
+          APP_PID=$!
+          set +e
+          python tests/smoke_test.py; code=$?
+          upd=$(curl -s http://127.0.0.1:8000/settings | python -c "import json,sys;print(json.load(sys.stdin)['update']['state'])")
+          set -e
+          echo "update state: $upd"
+          echo "===== app output ====="; cat "$RUNNER_TEMP/app.out"
+          kill $APP_PID || true; sleep 2
+          [ "$code" = 0 ] || exit $code
+          grep -q EVD_GUI_SHOWN "$RUNNER_TEMP/app.out" || { echo "the window was not shown"; exit 1; }
+          [ "$upd" = updated ] || { echo "yt-dlp update path failed"; exit 1; }
+          [ -f "$HOME/.easy-video-downloader/yt-dlp/current" ] || { echo "updated yt-dlp missing"; exit 1; }
+
+      - name: Launch like a user (open the .app)
+        run: |
+          PORT=8030
+          open -n "/Applications/Easy Video Downloader.app" --env EVD_NO_BROWSER=1 --env EVD_PORT=8030 || { PORT=8000; open -n "/Applications/Easy Video Downloader.app"; }
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:$PORT/ping && break; sleep 2; done
+          curl -sf http://127.0.0.1:$PORT/ping | grep -q easy-video-downloader
+          echo " opened via Finder/LaunchServices ok"
+          pkill -f "Easy Video Downloader.app/Contents/MacOS" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.arch }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+
+  release:
+    name: draft release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Source zip and draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          git archive --format=zip --prefix=easy-video-downloader/ -o assets/easy-video-downloader.zip "$TAG"
+          ls -la assets
+          notes=".github/release-notes/$TAG.md"
+          [ -f "$notes" ] || { echo "Release $TAG" > /tmp/notes.md; notes=/tmp/notes.md; }
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" assets/* --clobber
+          else
+            gh release create "$TAG" assets/* --draft --title "影片下載器 $TAG / Easy Video Downloader $TAG" --notes-file "$notes"
+          fi
