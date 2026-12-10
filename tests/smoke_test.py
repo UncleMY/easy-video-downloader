@@ -14,6 +14,7 @@ import os
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 for _stream in (sys.stdout, sys.stderr):
@@ -194,6 +195,9 @@ def wait_one(jid, deadline):
                 return "ok", current
             if current.get("status") == "error":
                 return "error", current
+            if current.get("status") == "confirm":
+                # already downloaded before / low disk: answer "download anyway"
+                request("POST", f"/confirm/{jid}", {"choice": "go"})
         time.sleep(3)
     return "timeout", last
 
@@ -232,12 +236,74 @@ def run_downloads():
     )
 
 
+def check_settings_and_detect():
+    status, data = request("GET", "/settings")
+    if status != 200 or not isinstance(data, dict) or "save_dir" not in data:
+        raise SystemExit(f"GET /settings failed: HTTP {status} {data}")
+    status, data = request("GET", "/detect?text=" + urllib.parse.quote("看看 https://b23.tv/AbC123"))
+    if status != 200 or (data or {}).get("platform") != "Bilibili":
+        raise SystemExit(f"Bilibili link detection failed: HTTP {status} {data}")
+    print("GET /settings and /detect ok")
+
+
+def check_stop_and_delete():
+    """Queue a download, stop it at once, then delete it from the list."""
+    jid, err = start_download(DOUYIN[0], "best")
+    if not jid:
+        raise SystemExit(f"could not queue download for stop test: {err}")
+    status, data = request("POST", f"/ctl/{jid}/stop")
+    if status != 200:
+        raise SystemExit(f"POST /ctl/<id>/stop failed: HTTP {status} {data}")
+    deadline = time.time() + 60
+    st = None
+    while time.time() < deadline:
+        cur = next((j for j in jobs() if j.get("id") == jid), None)
+        st = (cur or {}).get("status")
+        if st in ("stopped", "error", "done", "confirm"):
+            break
+        time.sleep(1)
+    if st not in ("stopped", "error", "done", "confirm"):
+        raise SystemExit(f"job did not stop, status={st}")
+    status, data = request("POST", f"/delete/{jid}", {"file": False})
+    if status != 200:
+        raise SystemExit(f"POST /delete/<id> failed: HTTP {status} {data}")
+    if any(j.get("id") == jid for j in jobs()):
+        raise SystemExit("deleted job is still listed")
+    status, _ = request("POST", "/delete/doesnotexist", {"file": True})
+    if status != 404:
+        raise SystemExit(f"deleting an unknown job should return 404, got {status}")
+    print(f"stop + delete ok (status after stop: {st})")
+
+
+# Short public Bilibili video. Bilibili often blocks cloud runners, so a failure
+# here is only a warning, like the existing site-block handling.
+BILIBILI = ("https://www.bilibili.com/video/BV1BxCvzsEfU", "h264")
+
+
+def check_bilibili():
+    jid, err = start_download(*BILIBILI)
+    if not jid:
+        print(f"::warning::Bilibili download could not be queued: {err}")
+        return
+    kind, job = wait_one(jid, time.time() + 150)
+    route = (job or {}).get("route")
+    if kind == "ok":
+        print(f"BILIBILI_OK route={route} size={job_size(job)}")
+    else:
+        msg = f"BILIBILI_NOT_DOWNLOADED ({kind}, route={route}): {(job or {}).get('error')}"
+        print(msg)
+        print(f"::warning::{msg}")
+
+
 def main():
     print(f"Smoke test against {BASE} (platform={sys.platform})")
     wait_for_server()
     check_jobs_endpoint()
     check_browsers()
+    check_settings_and_detect()
+    check_stop_and_delete()
     downloaded = run_downloads()
+    check_bilibili()
     if downloaded:
         print("Smoke test passed.")
     else:

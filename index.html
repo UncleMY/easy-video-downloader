@@ -3,41 +3,63 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>影片下載器</title>
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--text:#1d1d1f;--sub:#6e6e73;--line:#e2e2e7;--accent:#fe2c55;--ok:#1aa260;--err:#d93025;--chip:#f0f0f3}
-@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1f1f23;--text:#f2f2f5;--sub:#9a9aa2;--line:#33333a;--chip:#2a2a30}}
+:root{--bg:#f4f5f7;--card:#fff;--text:#1d1d1f;--sub:#6e6e73;--line:#d9d9e0;--accent:#fe2c55;--ok:#1a8f55;--err:#d93025;--chip:#f0f0f3;--warnbg:#fff6e5;--warnline:#f0c36d;--dangerbg:#fdecec;--shadow:0 2px 12px #0000000d;--ease:cubic-bezier(.16,1,.3,1);--accent-text:#e0123f}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1f1f23;--text:#f2f2f5;--sub:#a1a1aa;--line:#3a3a42;--chip:#2a2a30;--ok:#34c172;--err:#ff6b5e;--warnbg:#2e2615;--warnline:#7a5c1c;--dangerbg:#3a1d1d;--shadow:0 2px 12px #00000040;--accent-text:#ff5c7c}}
 *{box-sizing:border-box}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang HK","PingFang TC",sans-serif;background:var(--bg);color:var(--text)}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang HK","PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--text)}
 .wrap{max-width:760px;margin:0 auto;padding:40px 20px 60px}
-header{text-align:center;margin-bottom:28px}
+header{text-align:center;margin-bottom:28px;position:relative}
 header h1{margin:0;font-size:30px;letter-spacing:.5px}
 header p{margin:8px 0 0;color:var(--sub);font-size:15px}
-.badges{margin-top:12px;display:flex;gap:8px;justify-content:center}
+.badges{margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .badge{font-size:12px;padding:4px 10px;border-radius:20px;background:var(--chip);color:var(--sub)}
-.panel{background:var(--card);border-radius:16px;padding:20px;box-shadow:0 2px 12px #0000000d}
+.lang{position:absolute;top:0;right:0;font-size:13px;padding:6px 8px}
+.panel{background:var(--card);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
 textarea{width:100%;height:96px;font-size:15px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);resize:vertical;font-family:inherit}
+textarea:focus,select:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 textarea:focus{outline:none;border-color:var(--accent)}
 .row{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
-select{font-size:14px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text)}
-button{font-size:15px;padding:10px 20px;border:0;border-radius:10px;cursor:pointer;font-family:inherit}
+select,input[type=text]{font-size:14px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-family:inherit}
+button{font-size:15px;padding:10px 20px;border:0;border-radius:10px;cursor:pointer;font-family:inherit;transition:transform .15s var(--ease),background-color .15s var(--ease),opacity .15s}
+button:active{transform:scale(.97)}
 .primary{background:var(--accent);color:#fff;font-weight:600}
 .primary:disabled{opacity:.5;cursor:default}
 .ghost{background:var(--chip);color:var(--text)}
-.small{font-size:13px;padding:6px 12px}
+.ghost:hover{filter:brightness(.96)}
+@media (prefers-color-scheme:dark){.ghost:hover{filter:brightness(1.2)}}
+.solid{background:var(--text);color:var(--card);font-weight:600}
+.danger{background:var(--err);color:#fff;font-weight:600}
+.dangertext{color:var(--err)}
+.small{font-size:13px;padding:6px 12px;min-height:32px}
+.icon{width:40px;height:40px;padding:0;font-size:18px;display:inline-flex;align-items:center;justify-content:center}
 .spacer{flex:1}
-.hint{color:var(--sub);font-size:13px;margin-top:10px}
+.hint{color:var(--sub);font-size:13px;margin-top:10px;word-break:break-all}
+.hint a{color:var(--accent-text);font-weight:600;text-decoration:none}
 .msg{color:var(--err);font-size:13px;margin-top:8px;min-height:18px}
 .listhead{display:flex;align-items:center;margin:28px 4px 10px}
 .listhead h2{font-size:17px;margin:0}
-.job{display:flex;gap:14px;background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 6px #0000000a}
-.thumb{width:96px;height:96px;border-radius:10px;object-fit:cover;background:var(--chip);flex-shrink:0}
+.job{display:flex;gap:14px;background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 6px #0000000a;position:relative}
+.thumbw{flex-shrink:0}
+.thumb{width:96px;height:96px;border-radius:10px;object-fit:cover;background:var(--chip);display:block}
 .info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
 .title{font-weight:600;font-size:15px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .meta{color:var(--sub);font-size:12px;margin-top:4px}
-.status{font-size:13px;margin-top:6px}
+.status{font-size:13px;margin-top:6px;font-variant-numeric:tabular-nums}
+.status .sub{color:var(--sub)}
 .ok{color:var(--ok)}.err{color:var(--err)}
 .bar{height:6px;background:var(--chip);border-radius:3px;margin-top:6px;overflow:hidden}
-.bar div{height:6px;background:var(--accent);transition:width .4s}
-.acts{display:flex;gap:8px;margin-top:8px}
+.bar div{height:6px;background:var(--accent);transition:width .4s var(--ease)}
+.bar.paused div{background:var(--sub)}
+.acts{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.acts .spacer{flex:1}
+.callout{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--warnbg);border:1px solid var(--warnline);font-size:13px;line-height:1.6}
+.callout .acts{margin-top:8px}
+.menuw{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 4px);z-index:5;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 4px #0000001a,0 10px 40px #00000026;padding:6px;min-width:190px;animation:pop .18s var(--ease)}
+.menu button{display:block;width:100%;text-align:left;background:transparent;color:var(--text);font-size:14px;padding:9px 12px;border-radius:8px}
+.menu button:hover,.menu button:focus-visible{background:var(--chip)}
+.menu button.dangertext{color:var(--err)}
+@keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .empty{text-align:center;color:var(--sub);font-size:14px;padding:24px}
 details{background:var(--card);border-radius:12px;padding:14px 16px;margin-top:10px}
 summary{cursor:pointer;font-weight:600;font-size:14px}
@@ -46,12 +68,37 @@ details p,details li{color:var(--sub);font-size:14px;line-height:1.7}
 .section h2{font-size:17px;margin:0 4px 10px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .step{background:var(--card);border-radius:12px;padding:14px;font-size:14px;line-height:1.6}
-.step b{display:block;color:var(--accent);margin-bottom:4px}
+.step b{display:block;color:var(--accent-text);margin-bottom:4px}
 footer{text-align:center;color:var(--sub);font-size:12px;margin-top:36px;line-height:1.7}
-@media (max-width:560px){.steps{grid-template-columns:1fr}}
-header{position:relative}
-.lang{position:absolute;top:0;right:0;font-size:13px;padding:6px 8px}
-@media (max-width:560px){header{padding-top:40px}}
+/* 對話框 */
+.overlay{position:fixed;inset:0;background:#0000006b;display:flex;align-items:center;justify-content:center;padding:20px;z-index:20;animation:fade .2s var(--ease)}
+.dialog{background:var(--card);color:var(--text);border-radius:16px;width:100%;max-width:480px;max-height:calc(100vh - 40px);display:flex;flex-direction:column;box-shadow:0 2px 4px #0000002e,0 10px 40px #0000003a;animation:rise .25s var(--ease)}
+.dialog h3{margin:0;font-size:17px;padding:20px 20px 0}
+.dialog .body{padding:14px 20px;overflow:auto;font-size:14px;line-height:1.65}
+.dialog .foot{display:flex;gap:10px;justify-content:flex-end;padding:12px 20px 20px;align-items:center;flex-wrap:wrap}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.field{margin-bottom:20px}
+.field:last-child{margin-bottom:0}
+.field>label.lbl,.field>.lbl{display:block;font-weight:600;font-size:14px;margin-bottom:8px}
+.field .note{color:var(--sub);font-size:12px;margin-top:6px;line-height:1.6}
+.field select{width:100%}
+.path{font-size:13px;color:var(--sub);word-break:break-all;background:var(--chip);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;cursor:pointer}
+.check input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--accent);flex-shrink:0}
+.warnbox{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--dangerbg);border:1px solid var(--err);color:var(--text);font-size:13px;line-height:1.6}
+.warnbox b{color:var(--err)}
+.ver{color:var(--sub);font-size:12px;margin-right:auto}
+.plist{border:1px solid var(--line);border-radius:10px;max-height:46vh;overflow:auto}
+.plist label{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
+.plist label:last-child{border-bottom:0}
+.plist input{width:18px;height:18px;accent-color:var(--accent);flex-shrink:0}
+.plist .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist .d{color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}
+.ptools{display:flex;gap:12px;align-items:center;margin-bottom:10px;font-size:13px;color:var(--sub)}
+.ptools button{background:none;color:var(--accent-text);padding:4px 0;font-size:13px;font-weight:600}
+@media (max-width:560px){.steps{grid-template-columns:1fr}header{padding-top:40px}.thumb{width:72px;height:72px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body><div class="wrap">
 
 <header>
@@ -66,23 +113,23 @@ header{position:relative}
   </select>
   <h1>🎬 <span data-i18n="title">影片下載器</span></h1>
   <p data-i18n="subtitle">貼上影片連結，即可下載無水印影片或音訊</p>
-  <div class="badges"><span class="badge" data-i18n="douyin">抖音</span><span class="badge">TikTok</span><span class="badge">YouTube</span><span class="badge">Facebook</span><span class="badge">X</span></div>
+  <div class="badges"><span class="badge" data-i18n="douyin">抖音</span><span class="badge">TikTok</span><span class="badge">YouTube</span><span class="badge">Bilibili</span><span class="badge">Facebook</span><span class="badge">X</span></div>
 </header>
 
 <div class="panel">
   <textarea id="u"></textarea>
   <div class="row">
-    <select id="mode">
-      <option value="best" data-i18n="mode_best">影片（最高畫質）</option>
-      <option value="h264" data-i18n="mode_h264">影片（QuickTime 兼容 H.264，最高 1080p）</option>
-      <option value="720" data-i18n="mode_720">影片（720p，檔案較小）</option>
+    <select id="mode" onchange="localStorage.mode=this.value">
+      <option value="h264"></option>
+      <option value="best"></option>
       <option value="audio" data-i18n="mode_audio">僅音訊（MP3）</option>
     </select>
+    <button class="ghost" id="gear" onclick="openSettings()">⚙ <span data-i18n="settings">設定</span></button>
     <button class="ghost" onclick="pasteClip()" data-i18n="paste">貼上</button>
     <div class="spacer"></div>
     <button class="primary" id="go" onclick="go()" data-i18n="start">開始下載</button>
   </div>
-  <div class="msg" id="msg"></div>
+  <div class="msg" id="msg" role="status"></div>
   <div class="hint"><span data-i18n="save_to">儲存位置：</span><span id="savedir"></span>　<a href="#" onclick="openFolder();return false" data-i18n="open_folder">開啟資料夾</a></div>
 </div>
 
@@ -108,6 +155,7 @@ header{position:relative}
 
 <footer data-i18n="footer">影片下載器　·　僅供個人學習使用，請尊重原作者版權</footer>
 </div>
+<div id="modal"></div>
 
 <script>
 const SAVE_DIR={{SAVE_DIR_JSON}};
@@ -120,8 +168,7 @@ const I18N={
   "douyin": "抖音",
   "placeholder": "請貼上影片連結或完整分享文字，每行一條，可同時貼上多條。\n例如：https://v.douyin.com/xxxxxx/",
   "mode_best": "影片（最高畫質）",
-  "mode_h264": "影片（QuickTime 兼容 H.264，最高 1080p）",
-  "mode_720": "影片（720p，檔案較小）",
+  "mode_h264": "影片（QuickTime 兼容 H.264）",
   "mode_audio": "僅音訊（MP3）",
   "paste": "貼上",
   "start": "開始下載",
@@ -134,7 +181,7 @@ const I18N={
   "s1": "第一步",
   "s2": "第二步",
   "s3": "第三步",
-  "step1": "在抖音、TikTok、YouTube、Facebook 或 X 按「分享」，再選「複製連結」。",
+  "step1": "在抖音、TikTok、YouTube、Bilibili、Facebook 或 X 按「分享」，再選「複製連結」。",
   "step2": "將連結貼到上方輸入框，並選擇影片或音訊格式。",
   "step3_mac": "按「開始下載」，完成後可直接播放或在 Finder 中顯示。",
   "step3_other": "按「開始下載」，完成後可直接播放或在資料夾中顯示。",
@@ -178,7 +225,7 @@ const I18N={
   "e_private": "此影片為私密影片，無法下載。",
   "e_not_found": "影片不存在或已被刪除。",
   "e_login_required": "此影片需要登入帳戶才能觀看，暫不支援。",
-  "e_unsupported": "暫不支援此連結，請確認是抖音、TikTok、YouTube、Facebook 或 X 的影片連結。",
+  "e_unsupported": "暫不支援此連結，請確認是抖音、TikTok、YouTube、Bilibili、Facebook 或 X 的影片連結。",
   "e_timeout": "網絡連線逾時，請稍後再試。",
   "e_douyin_token": "無法取得抖音訪客憑證，請稍後再試。",
   "e_generic": "下載失敗，請稍後再試。（技術資料：{detail}）",
@@ -195,7 +242,81 @@ const I18N={
   "e_unknown_action": "未知的操作。",
   "e_open_failed": "無法開啟。",
   "e_folder_failed": "無法開啟資料夾。",
-  "e_bad_link": "未能識別連結，請貼上完整的影片網址或分享文字。"
+  "e_bad_link": "未能識別連結，請貼上完整的影片網址或分享文字。",
+  "mode_h264_cap": "影片（QuickTime 兼容 H.264，最高 {r}）",
+  "mode_best_cap": "影片（最高 {r}）",
+  "settings": "設定",
+  "set_res": "最高解像度",
+  "res_best": "不限（最高畫質）",
+  "res_note": "影片會以這個解像度或以下下載。抖音只提供一種畫質，不受此設定影響。",
+  "set_folder": "儲存位置",
+  "change": "更改…",
+  "reset_default": "還原預設",
+  "folder_manual": "未能開啟選擇資料夾的視窗，請直接輸入資料夾路徑：",
+  "save": "儲存",
+  "set_subs": "字幕",
+  "subs_label": "同時下載字幕（YouTube、Bilibili，如有提供）",
+  "set_bili": "Bilibili 登入",
+  "bili_label": "使用瀏覽器的 Bilibili 登入，下載 1080p 或以上",
+  "bili_browser": "瀏覽器",
+  "bili_warn": "開啟後，下載 Bilibili 影片時，本工具會臨時讀取你所選瀏覽器中 Bilibili 的登入資料（cookie），不會另行儲存。你的 Bilibili 帳號有機會因此被限制。不登入時一般最高 480p 至 720p。",
+  "done_btn": "完成",
+  "upd_label": "下載元件 yt-dlp {v}",
+  "upd_latest": "已是最新版本",
+  "upd_updated": "已自動更新至最新版本",
+  "upd_checking": "正在檢查更新…",
+  "upd_updating": "正在更新…",
+  "upd_failed": "未能檢查更新，不影響下載",
+  "upd_skipped": "",
+  "upd_pending": "",
+  "st_probing": "正在讀取影片資料",
+  "st_subs": "正在下載字幕",
+  "st_paused": "已暫停",
+  "st_stopped": "已停止，暫存檔已刪除",
+  "eta_left": "剩餘 {t}",
+  "about_size": "約 {s}",
+  "pause": "暫停",
+  "resume": "繼續",
+  "stop": "停止",
+  "retry": "重試",
+  "remove": "刪除",
+  "more": "更多操作",
+  "rm_list": "只從記錄移除",
+  "rm_file": "刪除檔案…",
+  "del_title": "刪除這個檔案？",
+  "del_body": "「{t}」會移到{bin}，之後仍可還原。",
+  "del_subs": "連同 {n} 個字幕檔。",
+  "bin_mac": "垃圾桶",
+  "bin_win": "資源回收筒",
+  "bin_other": "垃圾桶",
+  "cancel": "取消",
+  "delete": "刪除",
+  "dup_msg": "你在 {when} 已下載過這條影片。要再下載一次嗎？",
+  "dup_skip": "略過",
+  "dup_again": "再下載一次",
+  "disk_msg": "儲存空間可能不足：需要約 {need}，只剩 {free}。",
+  "disk_cancel": "取消下載",
+  "disk_go": "仍然下載",
+  "pick_msg": "這個連結共有 {n} 集",
+  "pick_open": "選擇集數",
+  "pick_title": "選擇要下載的集數",
+  "pick_count": "已選 {a} / {b}",
+  "pick_all": "全選",
+  "pick_none": "全不選",
+  "pick_go": "下載所選（{n}）",
+  "subs_ok": "已下載 {n} 個字幕檔",
+  "subs_none": "沒有可用的字幕",
+  "e_no_bili_login": "在 {b} 找不到 Bilibili 的登入資料，請先在 {b} 登入 Bilibili，或在「設定」關閉 Bilibili 登入。",
+  "e_bili_blocked": "Bilibili 暫時拒絕連線，請稍後再試。",
+  "e_trash_failed": "未能把檔案移到垃圾桶。（技術資料：{detail}）",
+  "e_busy": "此項目正在處理中，請稍後再試。",
+  "e_not_found_job": "找不到此下載項目。",
+  "e_bad_folder": "未能使用此資料夾：{detail}",
+  "e_no_entries": "找不到可下載的集數。",
+  "a5_add": "如你在「設定」開啟 Bilibili 登入，下載 Bilibili 影片時亦會同樣臨時讀取 Bilibili 的登入資料。",
+  "perm_title": "未能移到垃圾桶",
+  "perm_body": "要永久刪除這個檔案嗎？永久刪除後無法還原。",
+  "perm_go": "永久刪除"
  },
  "zh-Hans": {
   "title": "视频下载器",
@@ -203,8 +324,7 @@ const I18N={
   "douyin": "抖音",
   "placeholder": "请粘贴视频链接或完整的分享文字，每行一条，可同时粘贴多条。\n例如：https://v.douyin.com/xxxxxx/",
   "mode_best": "视频（最高画质）",
-  "mode_h264": "视频（兼容 QuickTime 的 H.264，最高 1080p）",
-  "mode_720": "视频（720p，文件较小）",
+  "mode_h264": "视频（兼容 QuickTime 的 H.264）",
   "mode_audio": "仅音频（MP3）",
   "paste": "粘贴",
   "start": "开始下载",
@@ -217,7 +337,7 @@ const I18N={
   "s1": "第一步",
   "s2": "第二步",
   "s3": "第三步",
-  "step1": "在抖音、TikTok、YouTube、Facebook 或 X 点击“分享”，再选择“复制链接”。",
+  "step1": "在抖音、TikTok、YouTube、Bilibili、Facebook 或 X 点击“分享”，再选择“复制链接”。",
   "step2": "将链接粘贴到上方输入框，并选择视频或音频格式。",
   "step3_mac": "点击“开始下载”，完成后可直接播放或在 Finder 中显示。",
   "step3_other": "点击“开始下载”，完成后可直接播放或在文件夹中显示。",
@@ -261,7 +381,7 @@ const I18N={
   "e_private": "这是私密视频，无法下载。",
   "e_not_found": "视频不存在或已被删除。",
   "e_login_required": "此视频需要登录账号才能观看，暂不支持。",
-  "e_unsupported": "暂不支持此链接，请确认是抖音、TikTok、YouTube、Facebook 或 X 的视频链接。",
+  "e_unsupported": "暂不支持此链接，请确认是抖音、TikTok、YouTube、Bilibili、Facebook 或 X 的视频链接。",
   "e_timeout": "网络连接超时，请稍后再试。",
   "e_douyin_token": "无法获取抖音访客凭证，请稍后再试。",
   "e_generic": "下载失败，请稍后再试。（技术信息：{detail}）",
@@ -278,7 +398,81 @@ const I18N={
   "e_unknown_action": "未知操作。",
   "e_open_failed": "无法打开。",
   "e_folder_failed": "无法打开文件夹。",
-  "e_bad_link": "无法识别链接，请粘贴完整的视频网址或分享文字。"
+  "e_bad_link": "无法识别链接，请粘贴完整的视频网址或分享文字。",
+  "mode_h264_cap": "视频（兼容 QuickTime 的 H.264，最高 {r}）",
+  "mode_best_cap": "视频（最高 {r}）",
+  "settings": "设置",
+  "set_res": "最高分辨率",
+  "res_best": "不限（最高画质）",
+  "res_note": "视频会以这个分辨率或以下下载。抖音只提供一种画质，不受此设置影响。",
+  "set_folder": "保存位置",
+  "change": "更改…",
+  "reset_default": "恢复默认",
+  "folder_manual": "无法打开选择文件夹的窗口，请直接输入文件夹路径：",
+  "save": "保存",
+  "set_subs": "字幕",
+  "subs_label": "同时下载字幕（YouTube、Bilibili，如有提供）",
+  "set_bili": "Bilibili 登录",
+  "bili_label": "使用浏览器中的 Bilibili 登录，下载 1080p 或以上",
+  "bili_browser": "浏览器",
+  "bili_warn": "开启后，下载 Bilibili 视频时，本工具会临时读取你所选浏览器中 Bilibili 的登录信息（cookie），不会另行保存。你的 Bilibili 账号有可能因此被限制。不登录时一般最高 480p 至 720p。",
+  "done_btn": "完成",
+  "upd_label": "下载组件 yt-dlp {v}",
+  "upd_latest": "已是最新版本",
+  "upd_updated": "已自动更新到最新版本",
+  "upd_checking": "正在检查更新…",
+  "upd_updating": "正在更新…",
+  "upd_failed": "无法检查更新，不影响下载",
+  "upd_skipped": "",
+  "upd_pending": "",
+  "st_probing": "正在读取视频信息",
+  "st_subs": "正在下载字幕",
+  "st_paused": "已暂停",
+  "st_stopped": "已停止，临时文件已删除",
+  "eta_left": "剩余 {t}",
+  "about_size": "约 {s}",
+  "pause": "暂停",
+  "resume": "继续",
+  "stop": "停止",
+  "retry": "重试",
+  "remove": "删除",
+  "more": "更多操作",
+  "rm_list": "仅从记录中移除",
+  "rm_file": "删除文件…",
+  "del_title": "删除这个文件？",
+  "del_body": "“{t}”会移到{bin}，之后仍可恢复。",
+  "del_subs": "连同 {n} 个字幕文件。",
+  "bin_mac": "废纸篓",
+  "bin_win": "回收站",
+  "bin_other": "回收站",
+  "cancel": "取消",
+  "delete": "删除",
+  "dup_msg": "你在 {when} 已下载过这个视频。要再下载一次吗？",
+  "dup_skip": "跳过",
+  "dup_again": "再下载一次",
+  "disk_msg": "存储空间可能不足：需要约 {need}，只剩 {free}。",
+  "disk_cancel": "取消下载",
+  "disk_go": "仍然下载",
+  "pick_msg": "这个链接共有 {n} 集",
+  "pick_open": "选择集数",
+  "pick_title": "选择要下载的集数",
+  "pick_count": "已选 {a} / {b}",
+  "pick_all": "全选",
+  "pick_none": "全不选",
+  "pick_go": "下载所选（{n}）",
+  "subs_ok": "已下载 {n} 个字幕文件",
+  "subs_none": "没有可用的字幕",
+  "e_no_bili_login": "在 {b} 中找不到 Bilibili 的登录信息，请先在 {b} 登录 Bilibili，或在“设置”中关闭 Bilibili 登录。",
+  "e_bili_blocked": "Bilibili 暂时拒绝连接，请稍后再试。",
+  "e_trash_failed": "无法将文件移到回收站。（技术信息：{detail}）",
+  "e_busy": "此项目正在处理中，请稍后再试。",
+  "e_not_found_job": "找不到此下载项目。",
+  "e_bad_folder": "无法使用此文件夹：{detail}",
+  "e_no_entries": "找不到可下载的集数。",
+  "a5_add": "如果你在“设置”中开启 Bilibili 登录，下载 Bilibili 视频时也会同样临时读取 Bilibili 的登录信息。",
+  "perm_title": "无法移到回收站",
+  "perm_body": "要永久删除这个文件吗？永久删除后无法恢复。",
+  "perm_go": "永久删除"
  },
  "en": {
   "title": "Video Downloader",
@@ -286,8 +480,7 @@ const I18N={
   "douyin": "Douyin",
   "placeholder": "Paste video links or the full share text here, one per line. You can paste several at once.\nExample: https://v.douyin.com/xxxxxx/",
   "mode_best": "Video (best quality)",
-  "mode_h264": "Video (H.264 for QuickTime, up to 1080p)",
-  "mode_720": "Video (720p, smaller file)",
+  "mode_h264": "Video (H.264 for QuickTime)",
   "mode_audio": "Audio only (MP3)",
   "paste": "Paste",
   "start": "Start download",
@@ -300,7 +493,7 @@ const I18N={
   "s1": "Step 1",
   "s2": "Step 2",
   "s3": "Step 3",
-  "step1": "In Douyin, TikTok, YouTube, Facebook or X, tap “Share”, then “Copy link”.",
+  "step1": "In Douyin, TikTok, YouTube, Bilibili, Facebook or X, tap “Share”, then “Copy link”.",
   "step2": "Paste the link into the box above and choose video or audio.",
   "step3_mac": "Click “Start download”. When it finishes, you can play the file or show it in Finder.",
   "step3_other": "Click “Start download”. When it finishes, you can play the file or show it in its folder.",
@@ -344,7 +537,7 @@ const I18N={
   "e_private": "This video is private and cannot be downloaded.",
   "e_not_found": "This video does not exist or has been deleted.",
   "e_login_required": "You must sign in to watch this video. This is not supported yet.",
-  "e_unsupported": "This link is not supported. Please make sure it is a video link from Douyin, TikTok, YouTube, Facebook or X.",
+  "e_unsupported": "This link is not supported. Please make sure it is a video link from Douyin, TikTok, YouTube, Bilibili, Facebook or X.",
   "e_timeout": "The network connection timed out. Please try again later.",
   "e_douyin_token": "Could not get guest access from Douyin. Please try again later.",
   "e_generic": "Download failed. Please try again later. (Technical details: {detail})",
@@ -361,7 +554,81 @@ const I18N={
   "e_unknown_action": "Unknown action.",
   "e_open_failed": "Could not open it.",
   "e_folder_failed": "Could not open the folder.",
-  "e_bad_link": "Could not recognise the link. Please paste the full video address or share text."
+  "e_bad_link": "Could not recognise the link. Please paste the full video address or share text.",
+  "mode_h264_cap": "Video (H.264 for QuickTime, up to {r})",
+  "mode_best_cap": "Video (up to {r})",
+  "settings": "Settings",
+  "set_res": "Maximum resolution",
+  "res_best": "No limit (best quality)",
+  "res_note": "Videos are downloaded at this resolution or lower. Douyin offers only one quality, so this setting does not affect it.",
+  "set_folder": "Save to",
+  "change": "Change…",
+  "reset_default": "Restore default",
+  "folder_manual": "The folder picker could not be opened. Type the folder path instead:",
+  "save": "Save",
+  "set_subs": "Subtitles",
+  "subs_label": "Also download subtitles (YouTube and Bilibili, when available)",
+  "set_bili": "Bilibili sign-in",
+  "bili_label": "Use my browser's Bilibili sign-in for 1080p and higher",
+  "bili_browser": "Browser",
+  "bili_warn": "When this is on, the tool briefly reads your Bilibili sign-in data (cookies) from the browser you choose whenever you download a Bilibili video. It does not save them. Your Bilibili account could be restricted as a result. Without signing in, Bilibili usually allows up to 480p or 720p.",
+  "done_btn": "Done",
+  "upd_label": "Download engine yt-dlp {v}",
+  "upd_latest": "Up to date",
+  "upd_updated": "Updated automatically to the latest version",
+  "upd_checking": "Checking for updates…",
+  "upd_updating": "Updating…",
+  "upd_failed": "Could not check for updates. Downloads still work.",
+  "upd_skipped": "",
+  "upd_pending": "",
+  "st_probing": "Reading video details",
+  "st_subs": "Downloading subtitles",
+  "st_paused": "Paused",
+  "st_stopped": "Stopped. Temporary files were deleted.",
+  "eta_left": "{t} left",
+  "about_size": "about {s}",
+  "pause": "Pause",
+  "resume": "Resume",
+  "stop": "Stop",
+  "retry": "Retry",
+  "remove": "Delete",
+  "more": "More actions",
+  "rm_list": "Remove from list only",
+  "rm_file": "Delete file…",
+  "del_title": "Delete this file?",
+  "del_body": "“{t}” will be moved to the {bin}. You can still restore it from there.",
+  "del_subs": "Its {n} subtitle file(s) will be moved too.",
+  "bin_mac": "Trash",
+  "bin_win": "Recycle Bin",
+  "bin_other": "Trash",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "dup_msg": "You already downloaded this video on {when}. Download it again?",
+  "dup_skip": "Skip",
+  "dup_again": "Download again",
+  "disk_msg": "There may not be enough space: about {need} is needed, but only {free} is free.",
+  "disk_cancel": "Cancel download",
+  "disk_go": "Download anyway",
+  "pick_msg": "This link has {n} episodes",
+  "pick_open": "Choose episodes",
+  "pick_title": "Choose episodes to download",
+  "pick_count": "{a} of {b} selected",
+  "pick_all": "Select all",
+  "pick_none": "Select none",
+  "pick_go": "Download selected ({n})",
+  "subs_ok": "{n} subtitle file(s) downloaded",
+  "subs_none": "No subtitles available",
+  "e_no_bili_login": "No Bilibili sign-in was found in {b}. Sign in to Bilibili in {b} first, or turn off Bilibili sign-in in Settings.",
+  "e_bili_blocked": "Bilibili is refusing the connection for now. Please try again later.",
+  "e_trash_failed": "The file could not be moved to the Trash. (Details: {detail})",
+  "e_busy": "This item is still being processed. Please try again shortly.",
+  "e_not_found_job": "This download could not be found.",
+  "e_bad_folder": "This folder cannot be used: {detail}",
+  "e_no_entries": "No episodes to download were found.",
+  "a5_add": "If you turn on Bilibili sign-in in Settings, it reads your Bilibili sign-in data in the same way when you download Bilibili videos.",
+  "perm_title": "Could not move to the Trash",
+  "perm_body": "Delete the file permanently instead? This cannot be undone.",
+  "perm_go": "Delete permanently"
  },
  "ja": {
   "title": "動画ダウンローダー",
@@ -369,8 +636,7 @@ const I18N={
   "douyin": "Douyin（抖音）",
   "placeholder": "動画のリンクまたは共有テキスト全体を貼り付けてください。1行に1件、複数をまとめて貼り付けられます。\n例：https://v.douyin.com/xxxxxx/",
   "mode_best": "動画（最高画質）",
-  "mode_h264": "動画（QuickTime 対応 H.264、最大 1080p）",
-  "mode_720": "動画（720p、ファイル小さめ）",
+  "mode_h264": "動画（QuickTime 対応 H.264）",
   "mode_audio": "音声のみ（MP3）",
   "paste": "貼り付け",
   "start": "ダウンロード開始",
@@ -383,7 +649,7 @@ const I18N={
   "s1": "ステップ 1",
   "s2": "ステップ 2",
   "s3": "ステップ 3",
-  "step1": "Douyin、TikTok、YouTube、Facebook または X で「共有」をタップし、「リンクをコピー」を選びます。",
+  "step1": "Douyin、TikTok、YouTube、Bilibili、Facebook または X で「共有」をタップし、「リンクをコピー」を選びます。",
   "step2": "上の入力欄にリンクを貼り付け、動画か音声の形式を選びます。",
   "step3_mac": "「ダウンロード開始」を押します。完了したら、そのまま再生するか Finder で表示できます。",
   "step3_other": "「ダウンロード開始」を押します。完了したら、そのまま再生するかフォルダで表示できます。",
@@ -427,7 +693,7 @@ const I18N={
   "e_private": "この動画は非公開のため、ダウンロードできません。",
   "e_not_found": "動画が存在しないか、削除されています。",
   "e_login_required": "この動画は視聴にログインが必要なため、現在は対応していません。",
-  "e_unsupported": "このリンクには対応していません。Douyin、TikTok、YouTube、Facebook、X の動画リンクかどうかご確認ください。",
+  "e_unsupported": "このリンクには対応していません。Douyin、TikTok、YouTube、Bilibili、Facebook、X の動画リンクかどうかご確認ください。",
   "e_timeout": "ネットワーク接続がタイムアウトしました。しばらくしてから再度お試しください。",
   "e_douyin_token": "Douyin のゲスト認証情報を取得できませんでした。しばらくしてから再度お試しください。",
   "e_generic": "ダウンロードに失敗しました。しばらくしてから再度お試しください。（技術情報：{detail}）",
@@ -444,7 +710,81 @@ const I18N={
   "e_unknown_action": "不明な操作です。",
   "e_open_failed": "開けませんでした。",
   "e_folder_failed": "フォルダを開けませんでした。",
-  "e_bad_link": "リンクを認識できませんでした。動画の URL または共有テキスト全体を貼り付けてください。"
+  "e_bad_link": "リンクを認識できませんでした。動画の URL または共有テキスト全体を貼り付けてください。",
+  "mode_h264_cap": "動画（QuickTime 対応 H.264、最大 {r}）",
+  "mode_best_cap": "動画（最大 {r}）",
+  "settings": "設定",
+  "set_res": "最大解像度",
+  "res_best": "制限なし（最高画質）",
+  "res_note": "動画はこの解像度以下でダウンロードされます。Douyin は画質が1種類のみのため、この設定の影響を受けません。",
+  "set_folder": "保存先",
+  "change": "変更…",
+  "reset_default": "既定に戻す",
+  "folder_manual": "フォルダを選ぶ画面を開けませんでした。フォルダのパスを直接入力してください：",
+  "save": "保存",
+  "set_subs": "字幕",
+  "subs_label": "字幕もダウンロードする（YouTube、Bilibili で提供されている場合）",
+  "set_bili": "Bilibili ログイン",
+  "bili_label": "ブラウザの Bilibili ログインを使って 1080p 以上をダウンロード",
+  "bili_browser": "ブラウザ",
+  "bili_warn": "オンにすると、Bilibili の動画をダウンロードするたびに、選んだブラウザから Bilibili のログイン情報（Cookie）を一時的に読み取ります。保存はしません。これにより Bilibili アカウントが制限される可能性があります。ログインしない場合、通常は最大 480p〜720p です。",
+  "done_btn": "完了",
+  "upd_label": "ダウンロードエンジン yt-dlp {v}",
+  "upd_latest": "最新版です",
+  "upd_updated": "最新版に自動更新しました",
+  "upd_checking": "更新を確認しています…",
+  "upd_updating": "更新しています…",
+  "upd_failed": "更新を確認できませんでした。ダウンロードには影響しません。",
+  "upd_skipped": "",
+  "upd_pending": "",
+  "st_probing": "動画の情報を読み込んでいます",
+  "st_subs": "字幕をダウンロードしています",
+  "st_paused": "一時停止中",
+  "st_stopped": "停止しました。一時ファイルは削除済みです。",
+  "eta_left": "残り {t}",
+  "about_size": "約 {s}",
+  "pause": "一時停止",
+  "resume": "再開",
+  "stop": "停止",
+  "retry": "再試行",
+  "remove": "削除",
+  "more": "その他の操作",
+  "rm_list": "履歴からのみ削除",
+  "rm_file": "ファイルを削除…",
+  "del_title": "このファイルを削除しますか？",
+  "del_body": "「{t}」を{bin}に移動します。あとで元に戻すこともできます。",
+  "del_subs": "字幕ファイル {n} 件も一緒に移動します。",
+  "bin_mac": "ゴミ箱",
+  "bin_win": "ごみ箱",
+  "bin_other": "ゴミ箱",
+  "cancel": "キャンセル",
+  "delete": "削除",
+  "dup_msg": "この動画は {when} にダウンロード済みです。もう一度ダウンロードしますか？",
+  "dup_skip": "スキップ",
+  "dup_again": "もう一度ダウンロード",
+  "disk_msg": "空き容量が足りない可能性があります。約 {need} 必要ですが、空きは {free} です。",
+  "disk_cancel": "ダウンロードを中止",
+  "disk_go": "このままダウンロード",
+  "pick_msg": "このリンクには {n} 本の動画があります",
+  "pick_open": "動画を選ぶ",
+  "pick_title": "ダウンロードする動画を選んでください",
+  "pick_count": "{b} 件中 {a} 件を選択",
+  "pick_all": "すべて選択",
+  "pick_none": "すべて解除",
+  "pick_go": "選択した動画をダウンロード（{n}）",
+  "subs_ok": "字幕ファイルを {n} 件ダウンロードしました",
+  "subs_none": "利用できる字幕はありません",
+  "e_no_bili_login": "{b} に Bilibili のログイン情報が見つかりません。先に {b} で Bilibili にログインするか、「設定」で Bilibili ログインをオフにしてください。",
+  "e_bili_blocked": "Bilibili が現在接続を拒否しています。しばらくしてから再度お試しください。",
+  "e_trash_failed": "ファイルをゴミ箱に移動できませんでした。（詳細：{detail}）",
+  "e_busy": "この項目は処理中です。しばらくしてから再度お試しください。",
+  "e_not_found_job": "このダウンロード項目が見つかりません。",
+  "e_bad_folder": "このフォルダは使用できません：{detail}",
+  "e_no_entries": "ダウンロードできる動画が見つかりません。",
+  "a5_add": "「設定」で Bilibili ログインをオンにした場合は、Bilibili の動画をダウンロードする際にも同じように Bilibili のログイン情報を一時的に読み取ります。",
+  "perm_title": "ゴミ箱に移動できませんでした",
+  "perm_body": "このファイルを完全に削除しますか？完全に削除すると元に戻せません。",
+  "perm_go": "完全に削除"
  },
  "de": {
   "title": "Video-Downloader",
@@ -452,8 +792,7 @@ const I18N={
   "douyin": "Douyin",
   "placeholder": "Fügen Sie hier Videolinks oder den vollständigen Teilen-Text ein, ein Link pro Zeile. Sie können mehrere auf einmal einfügen.\nBeispiel: https://v.douyin.com/xxxxxx/",
   "mode_best": "Video (beste Qualität)",
-  "mode_h264": "Video (H.264 für QuickTime, bis 1080p)",
-  "mode_720": "Video (720p, kleinere Datei)",
+  "mode_h264": "Video (H.264 für QuickTime)",
   "mode_audio": "Nur Audio (MP3)",
   "paste": "Einfügen",
   "start": "Download starten",
@@ -466,7 +805,7 @@ const I18N={
   "s1": "Schritt 1",
   "s2": "Schritt 2",
   "s3": "Schritt 3",
-  "step1": "Tippen Sie in Douyin, TikTok, YouTube, Facebook oder X auf „Teilen“ und dann auf „Link kopieren“.",
+  "step1": "Tippen Sie in Douyin, TikTok, YouTube, Bilibili, Facebook oder X auf „Teilen“ und dann auf „Link kopieren“.",
   "step2": "Fügen Sie den Link oben in das Feld ein und wählen Sie Video oder Audio.",
   "step3_mac": "Klicken Sie auf „Download starten“. Danach können Sie die Datei abspielen oder im Finder anzeigen.",
   "step3_other": "Klicken Sie auf „Download starten“. Danach können Sie die Datei abspielen oder im Ordner anzeigen.",
@@ -510,7 +849,7 @@ const I18N={
   "e_private": "Dieses Video ist privat und kann nicht heruntergeladen werden.",
   "e_not_found": "Das Video existiert nicht oder wurde gelöscht.",
   "e_login_required": "Für dieses Video ist eine Anmeldung nötig. Das wird derzeit nicht unterstützt.",
-  "e_unsupported": "Dieser Link wird nicht unterstützt. Bitte prüfen Sie, ob es ein Videolink von Douyin, TikTok, YouTube, Facebook oder X ist.",
+  "e_unsupported": "Dieser Link wird nicht unterstützt. Bitte prüfen Sie, ob es ein Videolink von Douyin, TikTok, YouTube, Bilibili, Facebook oder X ist.",
   "e_timeout": "Zeitüberschreitung der Netzwerkverbindung. Bitte versuchen Sie es später erneut.",
   "e_douyin_token": "Der Gastzugang von Douyin konnte nicht abgerufen werden. Bitte versuchen Sie es später erneut.",
   "e_generic": "Download fehlgeschlagen. Bitte versuchen Sie es später erneut. (Technische Details: {detail})",
@@ -527,7 +866,81 @@ const I18N={
   "e_unknown_action": "Unbekannte Aktion.",
   "e_open_failed": "Konnte nicht geöffnet werden.",
   "e_folder_failed": "Der Ordner konnte nicht geöffnet werden.",
-  "e_bad_link": "Der Link wurde nicht erkannt. Bitte fügen Sie die vollständige Videoadresse oder den Teilen-Text ein."
+  "e_bad_link": "Der Link wurde nicht erkannt. Bitte fügen Sie die vollständige Videoadresse oder den Teilen-Text ein.",
+  "mode_h264_cap": "Video (H.264 für QuickTime, bis {r})",
+  "mode_best_cap": "Video (bis {r})",
+  "settings": "Einstellungen",
+  "set_res": "Maximale Auflösung",
+  "res_best": "Keine Grenze (beste Qualität)",
+  "res_note": "Videos werden in dieser oder einer niedrigeren Auflösung geladen. Douyin bietet nur eine Qualität an, daher gilt die Einstellung dort nicht.",
+  "set_folder": "Speicherort",
+  "change": "Ändern…",
+  "reset_default": "Standard wiederherstellen",
+  "folder_manual": "Das Fenster zur Ordnerauswahl ließ sich nicht öffnen. Geben Sie den Ordnerpfad direkt ein:",
+  "save": "Speichern",
+  "set_subs": "Untertitel",
+  "subs_label": "Untertitel mitladen (YouTube und Bilibili, falls vorhanden)",
+  "set_bili": "Bilibili-Anmeldung",
+  "bili_label": "Bilibili-Anmeldung aus dem Browser für 1080p und mehr verwenden",
+  "bili_browser": "Browser",
+  "bili_warn": "Wenn diese Option aktiv ist, liest das Tool bei jedem Bilibili-Download kurz Ihre Bilibili-Anmeldedaten (Cookies) aus dem gewählten Browser. Sie werden nicht gespeichert. Ihr Bilibili-Konto könnte dadurch eingeschränkt werden. Ohne Anmeldung sind meist höchstens 480p bis 720p möglich.",
+  "done_btn": "Fertig",
+  "upd_label": "Download-Komponente yt-dlp {v}",
+  "upd_latest": "Aktuell",
+  "upd_updated": "Automatisch auf die neueste Version aktualisiert",
+  "upd_checking": "Suche nach Updates…",
+  "upd_updating": "Wird aktualisiert…",
+  "upd_failed": "Update-Prüfung fehlgeschlagen. Downloads funktionieren trotzdem.",
+  "upd_skipped": "",
+  "upd_pending": "",
+  "st_probing": "Videodaten werden gelesen",
+  "st_subs": "Untertitel werden geladen",
+  "st_paused": "Pausiert",
+  "st_stopped": "Gestoppt. Temporäre Dateien wurden gelöscht.",
+  "eta_left": "noch {t}",
+  "about_size": "ca. {s}",
+  "pause": "Pause",
+  "resume": "Fortsetzen",
+  "stop": "Stoppen",
+  "retry": "Erneut versuchen",
+  "remove": "Löschen",
+  "more": "Weitere Aktionen",
+  "rm_list": "Nur aus der Liste entfernen",
+  "rm_file": "Datei löschen…",
+  "del_title": "Diese Datei löschen?",
+  "del_body": "„{t}“ wird in den {bin} verschoben und lässt sich von dort wiederherstellen.",
+  "del_subs": "Die {n} Untertiteldatei(en) werden ebenfalls verschoben.",
+  "bin_mac": "Papierkorb",
+  "bin_win": "Papierkorb",
+  "bin_other": "Papierkorb",
+  "cancel": "Abbrechen",
+  "delete": "Löschen",
+  "dup_msg": "Sie haben dieses Video bereits am {when} heruntergeladen. Noch einmal herunterladen?",
+  "dup_skip": "Überspringen",
+  "dup_again": "Erneut herunterladen",
+  "disk_msg": "Möglicherweise reicht der Speicherplatz nicht: benötigt werden ca. {need}, frei sind nur {free}.",
+  "disk_cancel": "Download abbrechen",
+  "disk_go": "Trotzdem herunterladen",
+  "pick_msg": "Dieser Link enthält {n} Folgen",
+  "pick_open": "Folgen auswählen",
+  "pick_title": "Folgen zum Herunterladen auswählen",
+  "pick_count": "{a} von {b} ausgewählt",
+  "pick_all": "Alle auswählen",
+  "pick_none": "Keine auswählen",
+  "pick_go": "Auswahl herunterladen ({n})",
+  "subs_ok": "{n} Untertiteldatei(en) geladen",
+  "subs_none": "Keine Untertitel verfügbar",
+  "e_no_bili_login": "In {b} wurde keine Bilibili-Anmeldung gefunden. Melden Sie sich zuerst in {b} bei Bilibili an oder schalten Sie die Bilibili-Anmeldung in den Einstellungen aus.",
+  "e_bili_blocked": "Bilibili lehnt die Verbindung derzeit ab. Bitte versuchen Sie es später erneut.",
+  "e_trash_failed": "Die Datei konnte nicht in den Papierkorb verschoben werden. (Details: {detail})",
+  "e_busy": "Dieser Eintrag wird noch verarbeitet. Bitte versuchen Sie es gleich erneut.",
+  "e_not_found_job": "Dieser Download wurde nicht gefunden.",
+  "e_bad_folder": "Dieser Ordner kann nicht verwendet werden: {detail}",
+  "e_no_entries": "Es wurden keine Folgen zum Herunterladen gefunden.",
+  "a5_add": "Wenn Sie die Bilibili-Anmeldung in den Einstellungen einschalten, werden beim Herunterladen von Bilibili-Videos auf dieselbe Weise Ihre Bilibili-Anmeldedaten gelesen.",
+  "perm_title": "Verschieben in den Papierkorb nicht möglich",
+  "perm_body": "Datei stattdessen endgültig löschen? Das lässt sich nicht rückgängig machen.",
+  "perm_go": "Endgültig löschen"
  },
  "pt": {
   "title": "Baixador de Vídeos",
@@ -535,8 +948,7 @@ const I18N={
   "douyin": "Douyin",
   "placeholder": "Cole aqui links de vídeos ou o texto completo de compartilhamento, um por linha. Você pode colar vários de uma vez.\nExemplo: https://v.douyin.com/xxxxxx/",
   "mode_best": "Vídeo (melhor qualidade)",
-  "mode_h264": "Vídeo (H.264 compatível com QuickTime, até 1080p)",
-  "mode_720": "Vídeo (720p, arquivo menor)",
+  "mode_h264": "Vídeo (H.264 compatível com QuickTime)",
   "mode_audio": "Somente áudio (MP3)",
   "paste": "Colar",
   "start": "Iniciar download",
@@ -549,7 +961,7 @@ const I18N={
   "s1": "Passo 1",
   "s2": "Passo 2",
   "s3": "Passo 3",
-  "step1": "No Douyin, TikTok, YouTube, Facebook ou X, toque em “Compartilhar” e depois em “Copiar link”.",
+  "step1": "No Douyin, TikTok, YouTube, Bilibili, Facebook ou X, toque em “Compartilhar” e depois em “Copiar link”.",
   "step2": "Cole o link na caixa acima e escolha o formato de vídeo ou áudio.",
   "step3_mac": "Clique em “Iniciar download”. Quando terminar, você pode reproduzir o arquivo ou mostrá-lo no Finder.",
   "step3_other": "Clique em “Iniciar download”. Quando terminar, você pode reproduzir o arquivo ou mostrá-lo na pasta.",
@@ -593,7 +1005,7 @@ const I18N={
   "e_private": "Este vídeo é privado e não pode ser baixado.",
   "e_not_found": "O vídeo não existe ou foi excluído.",
   "e_login_required": "É preciso fazer login para assistir a este vídeo. Isso ainda não é suportado.",
-  "e_unsupported": "Este link não é suportado. Verifique se é um link de vídeo do Douyin, TikTok, YouTube, Facebook ou X.",
+  "e_unsupported": "Este link não é suportado. Verifique se é um link de vídeo do Douyin, TikTok, YouTube, Bilibili, Facebook ou X.",
   "e_timeout": "A conexão de rede expirou. Tente novamente mais tarde.",
   "e_douyin_token": "Não foi possível obter o acesso de visitante do Douyin. Tente novamente mais tarde.",
   "e_generic": "Falha no download. Tente novamente mais tarde. (Detalhes técnicos: {detail})",
@@ -610,7 +1022,81 @@ const I18N={
   "e_unknown_action": "Ação desconhecida.",
   "e_open_failed": "Não foi possível abrir.",
   "e_folder_failed": "Não foi possível abrir a pasta.",
-  "e_bad_link": "Não foi possível reconhecer o link. Cole o endereço completo do vídeo ou o texto de compartilhamento."
+  "e_bad_link": "Não foi possível reconhecer o link. Cole o endereço completo do vídeo ou o texto de compartilhamento.",
+  "mode_h264_cap": "Vídeo (H.264 compatível com QuickTime, até {r})",
+  "mode_best_cap": "Vídeo (até {r})",
+  "settings": "Configurações",
+  "set_res": "Resolução máxima",
+  "res_best": "Sem limite (melhor qualidade)",
+  "res_note": "Os vídeos são baixados nesta resolução ou abaixo dela. O Douyin oferece só uma qualidade, então esta opção não se aplica a ele.",
+  "set_folder": "Salvar em",
+  "change": "Alterar…",
+  "reset_default": "Restaurar padrão",
+  "folder_manual": "Não foi possível abrir a janela de escolha de pasta. Digite o caminho da pasta:",
+  "save": "Salvar",
+  "set_subs": "Legendas",
+  "subs_label": "Baixar também as legendas (YouTube e Bilibili, quando houver)",
+  "set_bili": "Login do Bilibili",
+  "bili_label": "Usar o login do Bilibili do navegador para baixar em 1080p ou mais",
+  "bili_browser": "Navegador",
+  "bili_warn": "Com esta opção ativada, a ferramenta lê por alguns instantes os dados de login do Bilibili (cookies) do navegador escolhido sempre que você baixa um vídeo do Bilibili. Esses dados não são salvos. Sua conta do Bilibili pode ser restringida por isso. Sem login, o Bilibili costuma permitir no máximo 480p ou 720p.",
+  "done_btn": "Concluir",
+  "upd_label": "Componente de download yt-dlp {v}",
+  "upd_latest": "Atualizado",
+  "upd_updated": "Atualizado automaticamente para a versão mais recente",
+  "upd_checking": "Verificando atualizações…",
+  "upd_updating": "Atualizando…",
+  "upd_failed": "Não foi possível verificar atualizações. Os downloads continuam funcionando.",
+  "upd_skipped": "",
+  "upd_pending": "",
+  "st_probing": "Lendo os dados do vídeo",
+  "st_subs": "Baixando as legendas",
+  "st_paused": "Pausado",
+  "st_stopped": "Interrompido. Os arquivos temporários foram apagados.",
+  "eta_left": "faltam {t}",
+  "about_size": "cerca de {s}",
+  "pause": "Pausar",
+  "resume": "Continuar",
+  "stop": "Parar",
+  "retry": "Tentar de novo",
+  "remove": "Excluir",
+  "more": "Mais ações",
+  "rm_list": "Remover só da lista",
+  "rm_file": "Excluir arquivo…",
+  "del_title": "Excluir este arquivo?",
+  "del_body": "“{t}” será movido para a {bin}. Você ainda poderá restaurá-lo de lá.",
+  "del_subs": "Os {n} arquivos de legenda também serão movidos.",
+  "bin_mac": "Lixeira",
+  "bin_win": "Lixeira",
+  "bin_other": "Lixeira",
+  "cancel": "Cancelar",
+  "delete": "Excluir",
+  "dup_msg": "Você já baixou este vídeo em {when}. Baixar de novo?",
+  "dup_skip": "Pular",
+  "dup_again": "Baixar de novo",
+  "disk_msg": "Talvez não haja espaço suficiente: são necessários cerca de {need}, mas só há {free} livres.",
+  "disk_cancel": "Cancelar download",
+  "disk_go": "Baixar mesmo assim",
+  "pick_msg": "Este link tem {n} episódios",
+  "pick_open": "Escolher episódios",
+  "pick_title": "Escolha os episódios para baixar",
+  "pick_count": "{a} de {b} selecionados",
+  "pick_all": "Selecionar todos",
+  "pick_none": "Desmarcar todos",
+  "pick_go": "Baixar selecionados ({n})",
+  "subs_ok": "{n} arquivo(s) de legenda baixado(s)",
+  "subs_none": "Nenhuma legenda disponível",
+  "e_no_bili_login": "Nenhum login do Bilibili foi encontrado no {b}. Entre no Bilibili pelo {b} primeiro ou desative o login do Bilibili em Configurações.",
+  "e_bili_blocked": "O Bilibili está recusando a conexão no momento. Tente novamente mais tarde.",
+  "e_trash_failed": "Não foi possível mover o arquivo para a Lixeira. (Detalhes: {detail})",
+  "e_busy": "Este item ainda está sendo processado. Tente novamente em instantes.",
+  "e_not_found_job": "Este download não foi encontrado.",
+  "e_bad_folder": "Não é possível usar esta pasta: {detail}",
+  "e_no_entries": "Nenhum episódio para baixar foi encontrado.",
+  "a5_add": "Se você ativar o login do Bilibili em Configurações, os dados de login do Bilibili também serão lidos da mesma forma ao baixar vídeos do Bilibili.",
+  "perm_title": "Não foi possível mover para a Lixeira",
+  "perm_body": "Excluir o arquivo definitivamente? Isso não pode ser desfeito.",
+  "perm_go": "Excluir definitivamente"
  },
  "hi": {
   "title": "वीडियो डाउनलोडर",
@@ -618,8 +1104,7 @@ const I18N={
   "douyin": "Douyin",
   "placeholder": "यहाँ वीडियो लिंक या पूरा शेयर टेक्स्ट पेस्ट करें, हर लाइन में एक। आप एक साथ कई लिंक पेस्ट कर सकते हैं।\nउदाहरण: https://v.douyin.com/xxxxxx/",
   "mode_best": "वीडियो (सबसे अच्छी क्वालिटी)",
-  "mode_h264": "वीडियो (QuickTime के लिए H.264, अधिकतम 1080p)",
-  "mode_720": "वीडियो (720p, छोटी फ़ाइल)",
+  "mode_h264": "वीडियो (QuickTime के लिए H.264)",
   "mode_audio": "सिर्फ़ ऑडियो (MP3)",
   "paste": "पेस्ट करें",
   "start": "डाउनलोड शुरू करें",
@@ -632,7 +1117,7 @@ const I18N={
   "s1": "पहला कदम",
   "s2": "दूसरा कदम",
   "s3": "तीसरा कदम",
-  "step1": "Douyin, TikTok, YouTube, Facebook या X में “शेयर” पर टैप करें, फिर “लिंक कॉपी करें” चुनें।",
+  "step1": "Douyin, TikTok, YouTube, Bilibili, Facebook या X में “शेयर” पर टैप करें, फिर “लिंक कॉपी करें” चुनें।",
   "step2": "लिंक को ऊपर वाले बॉक्स में पेस्ट करें और वीडियो या ऑडियो फ़ॉर्मैट चुनें।",
   "step3_mac": "“डाउनलोड शुरू करें” पर क्लिक करें। पूरा होने पर आप फ़ाइल चला सकते हैं या Finder में देख सकते हैं।",
   "step3_other": "“डाउनलोड शुरू करें” पर क्लिक करें। पूरा होने पर आप फ़ाइल चला सकते हैं या फ़ोल्डर में देख सकते हैं।",
@@ -676,7 +1161,7 @@ const I18N={
   "e_private": "यह वीडियो प्राइवेट है, इसलिए डाउनलोड नहीं हो सकता।",
   "e_not_found": "यह वीडियो मौजूद नहीं है या हटा दिया गया है।",
   "e_login_required": "इस वीडियो को देखने के लिए लॉग इन ज़रूरी है। यह अभी समर्थित नहीं है।",
-  "e_unsupported": "यह लिंक समर्थित नहीं है। कृपया जाँचें कि यह Douyin, TikTok, YouTube, Facebook या X का वीडियो लिंक है।",
+  "e_unsupported": "यह लिंक समर्थित नहीं है। कृपया जाँचें कि यह Douyin, TikTok, YouTube, Bilibili, Facebook या X का वीडियो लिंक है।",
   "e_timeout": "नेटवर्क कनेक्शन का समय खत्म हो गया। थोड़ी देर बाद फिर से कोशिश करें।",
   "e_douyin_token": "Douyin से मेहमान एक्सेस नहीं मिल सका। थोड़ी देर बाद फिर से कोशिश करें।",
   "e_generic": "डाउनलोड नहीं हो सका। थोड़ी देर बाद फिर से कोशिश करें। (तकनीकी जानकारी: {detail})",
@@ -693,7 +1178,81 @@ const I18N={
   "e_unknown_action": "अज्ञात काम।",
   "e_open_failed": "खोला नहीं जा सका।",
   "e_folder_failed": "फ़ोल्डर नहीं खोला जा सका।",
-  "e_bad_link": "लिंक पहचाना नहीं जा सका। कृपया वीडियो का पूरा पता या शेयर टेक्स्ट पेस्ट करें।"
+  "e_bad_link": "लिंक पहचाना नहीं जा सका। कृपया वीडियो का पूरा पता या शेयर टेक्स्ट पेस्ट करें।",
+  "mode_h264_cap": "वीडियो (QuickTime के लिए H.264, अधिकतम {r})",
+  "mode_best_cap": "वीडियो (अधिकतम {r})",
+  "settings": "सेटिंग्स",
+  "set_res": "अधिकतम रेज़ोल्यूशन",
+  "res_best": "कोई सीमा नहीं (सबसे अच्छी क्वालिटी)",
+  "res_note": "वीडियो इसी रेज़ोल्यूशन या इससे कम में डाउनलोड होंगे। Douyin सिर्फ़ एक ही क्वालिटी देता है, इसलिए उस पर यह सेटिंग लागू नहीं होती।",
+  "set_folder": "कहाँ सेव करें",
+  "change": "बदलें…",
+  "reset_default": "डिफ़ॉल्ट पर लौटाएँ",
+  "folder_manual": "फ़ोल्डर चुनने वाली विंडो नहीं खुल सकी। फ़ोल्डर का पाथ सीधे लिखें:",
+  "save": "सेव करें",
+  "set_subs": "सबटाइटल",
+  "subs_label": "साथ में सबटाइटल भी डाउनलोड करें (YouTube और Bilibili, अगर उपलब्ध हों)",
+  "set_bili": "Bilibili लॉग इन",
+  "bili_label": "1080p या उससे ज़्यादा के लिए ब्राउज़र का Bilibili लॉग इन इस्तेमाल करें",
+  "bili_browser": "ब्राउज़र",
+  "bili_warn": "यह चालू होने पर, जब भी आप Bilibili का वीडियो डाउनलोड करेंगे, यह टूल आपके चुने हुए ब्राउज़र से Bilibili की लॉग इन जानकारी (कुकी) कुछ देर के लिए पढ़ेगा। यह जानकारी सेव नहीं की जाती। इसकी वजह से आपका Bilibili अकाउंट सीमित किया जा सकता है। लॉग इन के बिना आम तौर पर अधिकतम 480p से 720p मिलता है।",
+  "done_btn": "हो गया",
+  "upd_label": "डाउनलोड इंजन yt-dlp {v}",
+  "upd_latest": "नवीनतम वर्शन है",
+  "upd_updated": "अपने-आप नवीनतम वर्शन पर अपडेट हो गया",
+  "upd_checking": "अपडेट देखे जा रहे हैं…",
+  "upd_updating": "अपडेट हो रहा है…",
+  "upd_failed": "अपडेट नहीं देखे जा सके। डाउनलोड पर कोई असर नहीं पड़ेगा।",
+  "upd_skipped": "",
+  "upd_pending": "",
+  "st_probing": "वीडियो की जानकारी पढ़ी जा रही है",
+  "st_subs": "सबटाइटल डाउनलोड हो रहे हैं",
+  "st_paused": "रुका हुआ",
+  "st_stopped": "रोक दिया गया। अस्थायी फ़ाइलें हटा दी गईं।",
+  "eta_left": "{t} बाकी",
+  "about_size": "लगभग {s}",
+  "pause": "रोकें",
+  "resume": "जारी रखें",
+  "stop": "बंद करें",
+  "retry": "फिर से कोशिश करें",
+  "remove": "हटाएँ",
+  "more": "और विकल्प",
+  "rm_list": "सिर्फ़ सूची से हटाएँ",
+  "rm_file": "फ़ाइल डिलीट करें…",
+  "del_title": "यह फ़ाइल डिलीट करें?",
+  "del_body": "“{t}” को {bin} में भेज दिया जाएगा। आप इसे वहाँ से वापस ला सकते हैं।",
+  "del_subs": "इसकी {n} सबटाइटल फ़ाइलें भी साथ में भेजी जाएँगी।",
+  "bin_mac": "ट्रैश",
+  "bin_win": "रीसायकल बिन",
+  "bin_other": "ट्रैश",
+  "cancel": "रद्द करें",
+  "delete": "डिलीट करें",
+  "dup_msg": "आप यह वीडियो {when} को पहले ही डाउनलोड कर चुके हैं। क्या फिर से डाउनलोड करें?",
+  "dup_skip": "छोड़ें",
+  "dup_again": "फिर से डाउनलोड करें",
+  "disk_msg": "शायद जगह कम पड़ेगी: लगभग {need} चाहिए, लेकिन सिर्फ़ {free} खाली है।",
+  "disk_cancel": "डाउनलोड रद्द करें",
+  "disk_go": "फिर भी डाउनलोड करें",
+  "pick_msg": "इस लिंक में {n} एपिसोड हैं",
+  "pick_open": "एपिसोड चुनें",
+  "pick_title": "डाउनलोड करने के लिए एपिसोड चुनें",
+  "pick_count": "{b} में से {a} चुने गए",
+  "pick_all": "सभी चुनें",
+  "pick_none": "कोई नहीं",
+  "pick_go": "चुने हुए डाउनलोड करें ({n})",
+  "subs_ok": "{n} सबटाइटल फ़ाइलें डाउनलोड हुईं",
+  "subs_none": "कोई सबटाइटल उपलब्ध नहीं",
+  "e_no_bili_login": "{b} में Bilibili का लॉग इन नहीं मिला। पहले {b} में Bilibili पर लॉग इन करें, या सेटिंग्स में Bilibili लॉग इन बंद करें।",
+  "e_bili_blocked": "Bilibili अभी कनेक्शन मना कर रहा है। कृपया थोड़ी देर बाद फिर से कोशिश करें।",
+  "e_trash_failed": "फ़ाइल को ट्रैश में नहीं भेजा जा सका। (तकनीकी जानकारी: {detail})",
+  "e_busy": "इस आइटम पर अभी काम चल रहा है। कृपया थोड़ी देर बाद फिर से कोशिश करें।",
+  "e_not_found_job": "यह डाउनलोड नहीं मिला।",
+  "e_bad_folder": "यह फ़ोल्डर इस्तेमाल नहीं किया जा सकता: {detail}",
+  "e_no_entries": "डाउनलोड करने के लिए कोई एपिसोड नहीं मिला।",
+  "a5_add": "अगर आप सेटिंग्स में Bilibili लॉग इन चालू करते हैं, तो Bilibili वीडियो डाउनलोड करते समय भी इसी तरह Bilibili की लॉग इन जानकारी पढ़ी जाती है।",
+  "perm_title": "ट्रैश में नहीं भेजा जा सका",
+  "perm_body": "क्या फ़ाइल को हमेशा के लिए डिलीट करें? इसके बाद इसे वापस नहीं लाया जा सकेगा।",
+  "perm_go": "हमेशा के लिए डिलीट करें"
  }
 };
 const LANGS=Object.keys(I18N);
@@ -703,6 +1262,11 @@ function pickLang(){
   return 'zh-Hant';
 }
 let LANG=pickLang();
+let SET=null;            // 伺服器設定
+let JOBS=[];
+let openMenu=null;       // 目前開啟「⋯」選單的項目
+const pickShown=new Set(JSON.parse(sessionStorage.pickShown||'[]'));
+const $=id=>document.getElementById(id);
 function T(k,p){
   let s=(I18N[LANG]&&I18N[LANG][k]);
   if(s==null)s=I18N['zh-Hant'][k];
@@ -710,47 +1274,58 @@ function T(k,p){
   if(p)s=s.replace(/\{(\w+)\}/g,(m,n)=>p[n]!=null?String(p[n]):m);
   return s;
 }
+const RES_LABEL={'2160':'4K (2160p)','1440':'1440p','1080':'1080p','720':'720p','480':'480p'};
+function modeLabels(){
+  const r=SET&&SET.resolution&&SET.resolution!=='best'?SET.resolution+'p':null;
+  const m=$('mode');
+  m.options[0].textContent=r?T('mode_h264_cap',{r}):T('mode_h264');
+  m.options[1].textContent=r?T('mode_best_cap',{r}):T('mode_best');
+}
 function applyLang(){
   const html=document.documentElement;
   html.lang=LANG;
   document.title=T('title');
   document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=T(el.dataset.i18n)});
-  document.getElementById('u').placeholder=T('placeholder');
-  document.getElementById('savedir').textContent=SAVE_DIR;
-  document.getElementById('step3').textContent=T(OS==='macos'?'step3_mac':'step3_other');
-  document.getElementById('lang').value=LANG;
-  document.getElementById('msg').textContent='';
+  document.querySelector('[data-i18n="a5"]').textContent=T('a5')+' '+T('a5_add');
+  $('u').placeholder=T('placeholder');
+  $('savedir').textContent=(SET&&SET.save_dir)||SAVE_DIR;
+  $('step3').textContent=T(OS==='macos'?'step3_mac':'step3_other');
+  $('lang').value=LANG;
+  $('msg').textContent='';
+  modeLabels();
 }
-function setLang(l){if(!I18N[l])return;LANG=l;localStorage.lang=l;applyLang();refresh(true)}
-const ST={queued:'st_queued',downloading:'st_downloading',converting:'st_converting'};
+function setLang(l){if(!I18N[l])return;LANG=l;localStorage.lang=l;applyLang();render(true);if($('modal').firstChild&&$('modal').dataset.kind==='settings')openSettings()}
+const ST={queued:'st_queued',probing:'st_probing',downloading:'st_downloading',converting:'st_converting',subs:'st_subs'};
 const KIND_ZH={'影片':'video','音訊':'audio','圖集':'album'};
 function platName(p){if(p==='抖音')return T('douyin');if(p==='其他')return T('platform_other');return p||''}
-function kindName(j){const c=j.kind_code||KIND_ZH[j.kind];return c?T('kind_'+c):(j.kind||'')}
+function kindName(j){if(j.status==='pick')return '';const c=j.kind_code||KIND_ZH[j.kind]||(j.platform==='抖音'&&j.status!=='done'?'':(j.mode==='audio'?'audio':'video'));return c?T('kind_'+c):(j.kind||'')}
 function noteText(j){if(j.image_count)return T('note_images',{n:j.image_count});return j.note||''}
 function errText(o){
   if(!o)return T('act_failed');
   const c=o.error_code,p=Object.assign({},o.error_params||{});
   if(c&&T('e_'+c)!=='e_'+c){
-    if(c==='cookie_read')p.tip=T(p.tip||'',{b:p.b});
+    if(c==='cookie_read')p.tip=p.tip?T(p.tip,{b:p.b}):'';
     let s=T('e_'+c,p);
     if((c==='open_failed'||c==='folder_failed')&&p.detail)s+=' '+T('tech',{detail:p.detail});
     return s;
   }
   return o.error||T('act_failed');
 }
-function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function dur(s){if(!s)return'';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
-function size(b){if(!b)return'';return b>1048576?(b/1048576).toFixed(1)+' MB':(b/1024).toFixed(0)+' KB'}
-async function pasteClip(){try{const t=await navigator.clipboard.readText();const u=document.getElementById('u');u.value=(u.value?u.value+'\n':'')+t}catch(e){document.getElementById('msg').textContent=T(OS==='macos'?'paste_hint_mac':'paste_hint_other')}}
+function size(b){if(!b)return'';if(b>=1073741824)return(b/1073741824).toFixed(2)+' GB';return b>=1048576?(b/1048576).toFixed(1)+' MB':(b/1024).toFixed(0)+' KB'}
+function when(t){try{return new Date(t*1000).toLocaleString(LANG,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return new Date(t*1000).toLocaleString()}}
+async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});let d=null;try{d=await r.json()}catch(e){}return{ok:r.ok,d}}
+async function pasteClip(){try{const t=await navigator.clipboard.readText();const u=$('u');u.value=(u.value?u.value+'\n':'')+t}catch(e){$('msg').textContent=T(OS==='macos'?'paste_hint_mac':'paste_hint_other')}}
 async function go(){
-  const t=document.getElementById('u').value.trim(),mode=document.getElementById('mode').value,msg=document.getElementById('msg');
+  const t=$('u').value.trim(),mode=$('mode').value,msg=$('msg');
   msg.textContent='';if(!t){msg.textContent=T('need_link');return}
   let bad=0;
   for(const line of t.split('\n')){if(!line.trim())continue;
-    const r=await fetch('/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:line,mode})});
+    const r=await post('/download',{text:line,mode,lang:LANG});
     if(!r.ok)bad++;}
   if(bad)msg.textContent=T('bad_lines',{n:bad});
-  document.getElementById('u').value='';refresh();
+  $('u').value='';refresh();
 }
 function detectBr(){
   const allowed=new Set(BR.map(b=>b[0]));
@@ -766,32 +1341,163 @@ function detectBr(){
   return BR[0][0];
 }
 if(!localStorage.brManual||!BR.some(b=>b[0]===localStorage.br))localStorage.br=detectBr();
-async function retryLogin(id){const s=document.getElementById('br_'+id),b=s?s.value:BR[0][0];localStorage.br=b;await fetch(`/retry_login/${id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({browser:b})});refresh()}
-async function showActErr(r){let d=null;try{d=await r.json()}catch(e){}document.getElementById('msg').textContent=errText(d)}
-async function act(id,a){const r=await fetch(`/action/${id}/${a}`,{method:'POST'});if(!r.ok)return showActErr(r)}
-async function openFolder(){const r=await fetch('/open');if(!r.ok)return showActErr(r)}
-async function clearDone(){await fetch('/clear',{method:'POST'});refresh()}
-let hold=false;
-document.addEventListener('focusin',e=>{if(e.target.matches('#list select'))hold=true});
-document.addEventListener('focusout',e=>{if(e.target.matches('#list select'))hold=false});
-document.addEventListener('change',e=>{if(e.target.matches('#list select'))setTimeout(()=>{hold=false},300)});
-async function refresh(force){
-  if(hold&&!force)return;
-  const r=await (await fetch('/jobs')).json(),el=document.getElementById('list');
-  if(!r.length){el.innerHTML=`<div class="empty">${esc(T('empty'))}</div>`;return}
-  const reveal=esc(T(OS==='macos'?'reveal_mac':'reveal_other'));
-  el.innerHTML=r.map(j=>{
-    const meta=[platName(j.platform),kindName(j),dur(j.duration),size(j.size),noteText(j)].filter(Boolean).join('　·　');
-    const isAlbum=(j.kind_code||KIND_ZH[j.kind])==='album';
-    let st;
-    if(j.status==='done')st=`<div class="status ok">✓ ${esc(T('done'))}</div><div class="acts"><button class="ghost small" onclick="act('${j.id}','open')">${esc(T(isAlbum?'open':'play'))}</button><button class="ghost small" onclick="act('${j.id}','reveal')">${reveal}</button></div>`;
-    else if(j.status==='error')st=`<div class="status err">✕ ${esc(errText(j))}</div>`+(j.need_login?`<div class="acts"><select id="br_${j.id}" class="small" onchange="localStorage.br=this.value;localStorage.brManual=1">${BR.map(b=>`<option value="${b[0]}"${b[0]===(localStorage.br||BR[0][0])?' selected':''}>${b[1]}</option>`).join('')}</select><button class="ghost small" onclick="retryLogin('${j.id}')">${esc(T('retry_login'))}</button></div>`:'');
-    else st=`<div class="status">${esc(T(ST[j.status]||'st_processing'))}${j.status==='downloading'?'　'+j.progress+'%':'…'}</div><div class="bar"><div style="width:${j.status==='converting'?100:j.progress}%"></div></div>`;
-    const img=j.thumb?`<img class="thumb" src="${esc(j.thumb)}" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`:'<div class="thumb"></div>';
-    return `<div class="job">${img}<div class="info"><div class="title">${esc(j.title||T('loading_title'))}</div><div class="meta">${esc(meta)}</div>${st}</div></div>`;
-  }).join('');
+async function retryLogin(id){const s=$('br_'+id),b=s?s.value:BR[0][0];localStorage.br=b;await post(`/retry_login/${id}`,{browser:b});refresh()}
+function showErr(d){$('msg').textContent=errText(d)}
+async function act(id,a){const r=await post(`/action/${id}/${a}`);if(!r.ok)showErr(r.d)}
+async function ctl(id,a){const r=await post(`/ctl/${id}/${a}`);if(!r.ok)showErr(r.d);refresh()}
+async function openFolder(){const r=await fetch('/open');if(!r.ok){let d=null;try{d=await r.json()}catch(e){}showErr(d)}}
+async function clearDone(){await post('/clear');refresh()}
+async function answer(id,choice){await post(`/confirm/${id}`,{choice});refresh()}
+async function removeItem(id){openMenu=null;const r=await post(`/delete/${id}`,{file:false});if(!r.ok)showErr(r.d);refresh()}
+function toggleMenu(id,ev){ev&&ev.stopPropagation();openMenu=openMenu===id?null:id;render(true);if(openMenu){const b=document.querySelector(`[data-id="${id}"] .menu button`);b&&b.focus()}}
+document.addEventListener('click',e=>{if(openMenu&&!e.target.closest('.menuw')){openMenu=null;render(true)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('modal').firstChild){closeModal()}else if(openMenu){openMenu=null;render(true)}}});
+
+/* ---------- 對話框 ---------- */
+let lastFocus=null;
+function showModal(kind,html,focusSel){
+  lastFocus=document.activeElement;
+  const m=$('modal');m.dataset.kind=kind;
+  m.innerHTML=`<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="dialog" role="dialog" aria-modal="true">${html}</div></div>`;
+  const f=focusSel&&m.querySelector(focusSel);(f||m.querySelector('button'))?.focus();
 }
-document.getElementById('u').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))go()});
+function closeModal(){const m=$('modal');m.innerHTML='';m.dataset.kind='';if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+
+function confirmDelete(id){
+  openMenu=null;render(true);
+  const j=JOBS.find(x=>x.id===id);if(!j)return;
+  const bin=T(OS==='macos'?'bin_mac':OS==='windows'?'bin_win':'bin_other');
+  const nsub=(j.subs_files||[]).length;
+  showModal('delete',`<h3>${esc(T('del_title'))}</h3><div class="body">${esc(T('del_body',{t:j.title||'',bin}))}${nsub?' '+esc(T('del_subs',{n:nsub})):''}</div>
+  <div class="foot"><button class="ghost" id="dcancel" onclick="closeModal()">${esc(T('cancel'))}</button><button class="danger" onclick="doDelete('${id}')">${esc(T('delete'))}</button></div>`,'#dcancel');
+}
+async function doDelete(id,permanent){
+  const r=await post(`/delete/${id}`,{file:true,permanent:!!permanent});closeModal();
+  if(!r.ok&&r.d&&r.d.can_force){
+    showModal('delete',`<h3>${esc(T('perm_title'))}</h3><div class="body">${esc(errText(r.d))}<br>${esc(T('perm_body'))}</div>
+    <div class="foot"><button class="ghost" id="dcancel" onclick="closeModal()">${esc(T('cancel'))}</button><button class="danger" onclick="doDelete('${id}',true)">${esc(T('perm_go'))}</button></div>`,'#dcancel');return}
+  if(!r.ok)showErr(r.d);refresh()}
+
+/* 選集 */
+function openPicker(id){
+  const j=JOBS.find(x=>x.id===id);if(!j||!j.entries)return;
+  const rows=j.entries.map((e,i)=>`<label><input type="checkbox" value="${i}" checked onchange="pickCount()"><span class="t">${i+1}. ${esc(e.title||'')}</span><span class="d">${esc(dur(e.duration))}</span></label>`).join('');
+  showModal('pick',`<h3>${esc(T('pick_title'))}</h3><div class="body"><div class="meta" style="margin:-6px 0 12px">${esc(j.title||'')}</div>
+  <div class="ptools"><span id="pcount"></span><span class="spacer"></span><button onclick="pickAll(true)">${esc(T('pick_all'))}</button><button onclick="pickAll(false)">${esc(T('pick_none'))}</button></div>
+  <div class="plist">${rows}</div></div>
+  <div class="foot"><button class="ghost" onclick="closeModal()">${esc(T('cancel'))}</button><button class="primary" id="pgo" onclick="doPick('${id}')"></button></div>`,'#pgo');
+  pickCount();
+}
+function pickAll(v){document.querySelectorAll('.plist input').forEach(c=>c.checked=v);pickCount()}
+function pickCount(){const all=[...document.querySelectorAll('.plist input')],n=all.filter(c=>c.checked).length;$('pcount').textContent=T('pick_count',{a:n,b:all.length});const g=$('pgo');g.textContent=T('pick_go',{n});g.disabled=!n}
+async function doPick(id){const idx=[...document.querySelectorAll('.plist input')].filter(c=>c.checked).map(c=>+c.value);closeModal();await post(`/pick/${id}`,{indices:idx});refresh()}
+
+/* 設定 */
+async function loadSettings(){try{SET=await (await fetch('/settings')).json()}catch(e){}modeLabels();$('savedir').textContent=(SET&&SET.save_dir)||SAVE_DIR}
+async function saveSetting(obj){const r=await post('/settings',obj);if(r.ok){SET=r.d}else{showErr(r.d);return false}modeLabels();$('savedir').textContent=SET.save_dir;return true}
+function updText(){if(!SET||!SET.update)return'';const u=SET.update,s=T('upd_'+u.state);return T('upd_label',{v:u.version||''})+(s&&s!=='upd_'+u.state?' · '+s:'')}
+async function openSettings(){
+  await loadSettings();
+  const s=SET||{};
+  const res=['best','2160','1440','1080','720','480'].map(r=>`<option value="${r}"${s.resolution===r?' selected':''}>${esc(r==='best'?T('res_best'):RES_LABEL[r])}</option>`).join('');
+  const brs=BR.map(b=>`<option value="${b[0]}"${b[0]===s.bili_browser?' selected':''}>${esc(b[1])}</option>`).join('');
+  showModal('settings',`<h3>${esc(T('settings'))}</h3><div class="body">
+  <div class="field"><label class="lbl" for="sres">${esc(T('set_res'))}</label><select id="sres" onchange="saveSetting({resolution:this.value})">${res}</select><div class="note">${esc(T('res_note'))}</div></div>
+  <div class="field"><div class="lbl">${esc(T('set_folder'))}</div><div class="path" id="spath">${esc(s.save_dir||'')}</div>
+    <div class="acts" style="margin-top:0"><button class="ghost small" onclick="changeFolder()">${esc(T('change'))}</button>${s.save_dir!==s.default_save_dir?`<button class="ghost small" onclick="resetFolder()">${esc(T('reset_default'))}</button>`:''}</div>
+    <div id="smanual" hidden><div class="note">${esc(T('folder_manual'))}</div><div class="acts"><input type="text" id="sdir" style="flex:1;min-width:0" value="${esc(s.save_dir||'')}"><button class="ghost small" onclick="manualFolder()">${esc(T('save'))}</button></div></div></div>
+  <div class="field"><div class="lbl">${esc(T('set_subs'))}</div><label class="check"><input type="checkbox" id="ssubs"${s.subs?' checked':''} onchange="saveSetting({subs:this.checked})"><span>${esc(T('subs_label'))}</span></label></div>
+  <div class="field"><div class="lbl">${esc(T('set_bili'))}</div><label class="check"><input type="checkbox" id="sbili"${s.bili_login?' checked':''} onchange="biliToggle(this.checked)"><span>${esc(T('bili_label'))}</span></label>
+    <div id="sbilibox"${s.bili_login?'':' hidden'}><div class="acts" style="margin-top:10px"><label for="sbr" style="font-size:13px">${esc(T('bili_browser'))}</label><select id="sbr" class="small" onchange="saveSetting({bili_browser:this.value})">${brs}</select></div>
+    <div class="warnbox"><b>⚠</b> ${esc(T('bili_warn'))}</div></div></div>
+  </div><div class="foot"><span class="ver" id="sver">${esc(updText())}</span><button class="primary" onclick="closeModal()">${esc(T('done_btn'))}</button></div>`,'#sres');
+}
+async function biliToggle(v){$('sbilibox').hidden=!v;await saveSetting({bili_login:v})}
+async function changeFolder(){
+  const r=await post('/pick_folder');
+  if(r.d&&r.d.ok){if(await saveSetting({save_dir:r.d.path}))openSettings();return}
+  if(r.d&&r.d.manual){$('smanual').hidden=false;$('sdir').focus()}
+}
+async function manualFolder(){if(await saveSetting({save_dir:$('sdir').value}))openSettings()}
+async function resetFolder(){if(await saveSetting({save_dir:''}))openSettings()}
+
+/* ---------- 下載記錄 ---------- */
+function btn(cls,label,on,extra){return `<button class="${cls} small" onclick="${on}"${extra||''}>${esc(label)}</button>`}
+function statusHTML(j){
+  const id=j.id,reveal=T(OS==='macos'?'reveal_mac':'reveal_other');
+  const isAlbum=(j.kind_code||KIND_ZH[j.kind])==='album';
+  if(j.status==='done'){
+    const subs=j.subs_result==='ok'?`<span class="sub">　·　${esc(T('subs_ok',{n:(j.subs_files||[]).length}))}</span>`:j.subs_result==='none'?`<span class="sub">　·　${esc(T('subs_none'))}</span>`:'';
+    const menu=openMenu===id?`<div class="menu" role="menu"><button role="menuitem" onclick="removeItem('${id}')">${esc(T('rm_list'))}</button><button role="menuitem" class="dangertext" onclick="confirmDelete('${id}')">${esc(T('rm_file'))}</button></div>`:'';
+    return `<div class="status ok">✓ ${esc(T('done'))}${subs}</div><div class="acts">${btn('ghost',T(isAlbum?'open':'play'),`act('${id}','open')`)}${btn('ghost',reveal,`act('${id}','reveal')`)}<span class="menuw"><button class="ghost small" aria-label="${esc(T('more'))}" title="${esc(T('more'))}" aria-haspopup="menu" aria-expanded="${openMenu===id}" onclick="toggleMenu('${id}',event)">⋯</button>${menu}</span></div>`;
+  }
+  if(j.status==='error'){
+    let s=`<div class="status err">✕ ${esc(errText(j))}</div><div class="acts">`;
+    if(j.need_login)s+=`<select id="br_${id}" class="small" onchange="localStorage.br=this.value;localStorage.brManual=1">${BR.map(b=>`<option value="${b[0]}"${b[0]===(localStorage.br||BR[0][0])?' selected':''}>${b[1]}</option>`).join('')}</select>${btn('ghost',T('retry_login'),`retryLogin('${id}')`)}`;
+    else s+=btn('ghost',T('retry'),`ctl('${id}','retry')`);
+    return s+btn('ghost',T('remove'),`removeItem('${id}')`)+'</div>';
+  }
+  if(j.status==='stopped'){
+    return `<div class="status"><span class="sub">■ ${esc(T('st_stopped'))}</span></div><div class="acts">${btn('ghost',T('retry'),`ctl('${id}','retry')`)}${btn('ghost',T('remove'),`removeItem('${id}')`)}</div>`;
+  }
+  if(j.status==='confirm'){
+    const c=j.confirm||{};
+    if(c.type==='dup')return `<div class="callout">${esc(T('dup_msg',{when:when(c.when)}))}<div class="acts">${btn('solid',T('dup_skip'),`answer('${id}','skip')`)}${btn('ghost',T('dup_again'),`answer('${id}','go')`)}</div></div>`;
+    return `<div class="callout">${esc(T('disk_msg',{need:size(c.need),free:size(c.free)}))}<div class="acts">${btn('solid',T('disk_cancel'),`answer('${id}','skip')`)}${btn('ghost',T('disk_go'),`answer('${id}','go')`)}</div></div>`;
+  }
+  if(j.status==='pick'){
+    return `<div class="callout">${esc(T('pick_msg',{n:(j.entries||[]).length}))}<div class="acts">${btn('solid',T('pick_open'),`openPicker('${id}')`)}${btn('ghost',T('cancel'),`removeItem('${id}')`)}</div></div>`;
+  }
+  const paused=j.status==='paused';
+  const pct=j.status==='converting'||j.status==='subs'?100:(j.progress||0);
+  let line=esc(T(paused?'st_paused':(ST[j.status]||'st_processing')));
+  if(j.status==='downloading'||paused){
+    line+=`　${(j.progress||0).toFixed(j.progress>=10?0:1)}%`;
+    const extra=[];
+    if(!paused&&j.speed)extra.push(size(j.speed)+'/s');
+    if(!paused&&j.eta!=null&&j.eta>0)extra.push(T('eta_left',{t:dur(j.eta)}));
+    if(extra.length)line+=`<span class="sub">　·　${esc(extra.join('　·　'))}</span>`;
+  }else line+='…';
+  const buttons=paused?btn('ghost',T('resume'),`ctl('${id}','resume')`)+btn('ghost',T('stop'),`ctl('${id}','stop')`)
+    :(j.status==='downloading'?btn('ghost',T('pause'),`ctl('${id}','pause')`):'')+btn('ghost',T('stop'),`ctl('${id}','stop')`);
+  return `<div class="status">${line}</div><div class="bar${paused?' paused':''}"><div style="width:${pct}%"></div></div><div class="acts">${buttons}</div>`;
+}
+function metaText(j){
+  let sz='';
+  if(j.status==='done')sz=size(j.size);
+  else if((j.status==='downloading'||j.status==='paused')&&j.downloaded&&(j.total||j.est_size))sz=size(j.downloaded)+' / '+size(j.total||j.est_size);
+  else if(j.est_size)sz=T('about_size',{s:size(j.est_size)});
+  return [platName(j.platform),kindName(j),dur(j.duration),sz,noteText(j)].filter(Boolean).join('　·　');
+}
+function render(){
+  const el=$('list');
+  if(!JOBS.length){el.innerHTML=`<div class="empty">${esc(T('empty'))}</div>`;return}
+  el.querySelectorAll('.empty').forEach(n=>n.remove());
+  const ids=new Set(JOBS.map(j=>j.id));
+  [...el.children].forEach(c=>{if(!ids.has(c.dataset.id))c.remove()});
+  JOBS.forEach((j,i)=>{
+    let n=el.querySelector(`:scope > [data-id="${j.id}"]`);
+    if(!n){n=document.createElement('div');n.className='job';n.dataset.id=j.id;n.innerHTML='<div class="thumbw"></div><div class="info"></div>'}
+    const th=j.thumb?`<img class="thumb" alt="" src="${esc(j.thumb)}" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`:'<div class="thumb"></div>';
+    const tw=n.firstChild;if(tw.dataset.h!==th){tw.innerHTML=th;tw.dataset.h=th}
+    const body=`<div class="title">${esc(j.title||T('loading_title'))}</div><div class="meta">${esc(metaText(j))}</div>${statusHTML(j)}`;
+    const inf=n.lastChild;
+    if(inf.dataset.h!==body){
+      const sel=inf.querySelector('select');const keep=sel&&document.activeElement===sel;
+      if(!keep){inf.innerHTML=body;inf.dataset.h=body}
+    }
+    if(el.children[i]!==n)el.insertBefore(n,el.children[i]||null);
+  });
+}
+async function refresh(){
+  try{JOBS=await (await fetch('/jobs')).json()}catch(e){return}
+  render();
+  const p=JOBS.find(j=>j.status==='pick'&&!pickShown.has(j.id));
+  if(p&&!$('modal').firstChild){pickShown.add(p.id);sessionStorage.pickShown=JSON.stringify([...pickShown]);openPicker(p.id)}
+}
+$('u').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))go()});
+if(localStorage.mode&&['h264','best','audio'].includes(localStorage.mode))$('mode').value=localStorage.mode;
 applyLang();
-setInterval(refresh,1200);refresh();
+loadSettings();
+setInterval(refresh,1000);refresh();
 </script></body></html>

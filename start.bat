@@ -24,7 +24,7 @@ if errorlevel 1 goto novenv
 :install
 call venv\Scripts\pip.exe install -q -r requirements.txt
 if errorlevel 1 goto noinstall
-call venv\Scripts\pip.exe install -q --upgrade yt-dlp
+rem yt-dlp is updated automatically in the background after the app starts
 start "" cmd /c "timeout /t 2 /nobreak >nul && start http://localhost:8000"
 venv\Scripts\python.exe app.py
 goto :eof

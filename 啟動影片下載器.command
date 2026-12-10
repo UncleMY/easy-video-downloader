@@ -47,6 +47,6 @@ if ! ./venv/bin/pip install -q -r requirements.txt; then
   echo "Failed to install the required components. Please check your internet connection and try again."
   exit 1
 fi
-./venv/bin/pip install -q --upgrade yt-dlp || true
+# yt-dlp 會在程式啟動後於背景自動更新 / yt-dlp is updated automatically in the background after start
 (sleep 2; open http://localhost:8000) &
 exec ./venv/bin/python app.py
