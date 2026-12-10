@@ -3,6 +3,52 @@
 本專案的所有重要改動都記錄在這裏。
 All notable changes to this project are recorded here.
 
+## v1.2.0 — 2026-12-10
+
+### 中文
+
+**新增**
+- Windows 及 macOS 一鍵安裝版，不需要安裝 Python：
+  - Windows：`easy-video-downloader-windows-setup.exe`，只安裝給目前用戶（不需要管理員權限），建立開始功能表及桌面捷徑，可在「設定 → 應用程式」解除安裝。
+  - macOS：`easy-video-downloader-mac.dmg`（Apple 晶片）及 `easy-video-downloader-mac-intel.dmg`（Intel），把程式拖到「應用程式」即可。
+  - 已附帶 Python、所需元件及 FFmpeg。
+- 開啟後自動顯示下載頁面，並顯示一個小視窗，可「開啟下載頁面」或「結束程式」；結束時會停止仍在進行的下載並刪除暫存檔。如程式已開啟，再開一次只會打開下載頁面。
+- 安裝版亦會自動更新 yt-dlp：從 PyPI 下載官方檔案，核對 SHA-256 並測試成功後，才存放到用戶資料夾的 `.easy-video-downloader/yt-dlp` 並開始使用。
+- 新增自動測試：在 GitHub Actions 上建立安裝檔，實際安裝或掛載、開啟程式、下載影片、測試 yt-dlp 更新，Windows 版最後解除安裝。
+- 新增 `THIRD-PARTY-NOTICES.md`，列出安裝版附帶的第三方元件及授權（FFmpeg 為 GPL-3.0）。
+
+**更改**
+- README（7 種語言）頂部加入 Windows 及 Mac 下載按鈕、三個安裝步驟及第一次開啟時的安全提示示意圖；用原始碼執行的方法移到「進階」部分。
+- 說明截圖改為顯示一般的儲存位置 `~/Downloads/影片下載`。
+
+**已知限制**
+- 安裝檔沒有付費的開發者簽署，第一次開啟時 Windows SmartScreen 及 macOS 會顯示警告，須按 README 的步驟處理一次。
+- macOS 版分為 Apple 晶片及 Intel 兩個檔案，沒有通用（Universal）版本。
+- 自動更新的 yt-dlp 若日後需要較新的相依元件，可能要等下一個安裝版才能使用。
+- 安裝版沒有附帶 Playwright；抖音訪客憑證的後備取得方法只在原始碼版提供。
+
+### English
+
+**Added**
+- One-click installers for Windows and macOS; no Python needed:
+  - Windows: `easy-video-downloader-windows-setup.exe` installs for the current user only (no administrator rights), adds Start menu and desktop shortcuts, and can be uninstalled from Settings → Apps.
+  - macOS: `easy-video-downloader-mac.dmg` (Apple silicon) and `easy-video-downloader-mac-intel.dmg` (Intel); drag the app to Applications.
+  - Python, the required components and FFmpeg are bundled.
+- The download page opens automatically, and a small window offers “Open download page” and “Quit”. Quitting stops running downloads and deletes their temporary files. Opening the app again while it is running just opens the download page.
+- The installed app also keeps yt-dlp up to date: it downloads the official file from PyPI, checks its SHA-256, tests it, and only then stores it in `.easy-video-downloader/yt-dlp` in your user folder and starts using it.
+- New automated tests on GitHub Actions build the installers, install or mount them, open the app, download videos, test the yt-dlp update and, on Windows, uninstall at the end.
+- New `THIRD-PARTY-NOTICES.md` lists the third-party components bundled with the installers and their licences (FFmpeg is GPL-3.0).
+
+**Changed**
+- The READMEs (7 languages) now start with Windows and Mac download buttons, three installation steps and illustrations of the first-launch security prompts; running from source moved to an “Advanced” section.
+- The documentation screenshots now show the neutral save folder `~/Downloads/影片下載`.
+
+**Known limits**
+- The installers have no paid developer signature, so Windows SmartScreen and macOS warn on first launch; follow the README steps once.
+- macOS comes as two files, Apple silicon and Intel; there is no Universal build.
+- If a future yt-dlp needs newer dependencies, the self-updated copy may only work after the next installer release.
+- Playwright is not bundled; the fallback way of getting the Douyin guest token is only available when running from source.
+
 ## v1.1.0 — 2026-12-10
 
 ### 中文
