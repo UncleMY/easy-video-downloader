@@ -343,6 +343,60 @@ def check_bilibili_user_url():
     print(f"::warning::BILI_USER_URL status {status}")
 
 
+# v1.2.2：YouTube 播放清單（watch?v=…&list=…）應開啟選集視窗並列出 7 集，及逐集計算大小；
+# 合輯（list=RD…）則照舊只下載單一影片。網站拒絕連線只算警告。
+YT_LIST_URL = "https://www.youtube.com/watch?v=OjW7wFbsYSU&list=PLEsDi80DB70k&index=1"
+
+
+def _wait_status(jid, deadline):
+    job = None
+    while time.time() < deadline:
+        job = next((j for j in jobs() if j.get("id") == jid), None)
+        if job and job.get("status") not in ("queued", "probing"):
+            return job
+        time.sleep(2)
+    return job
+
+
+def check_youtube_playlist():
+    jid, err = start_download(YT_LIST_URL, "h264")
+    if not jid:
+        print(f"::warning::YouTube playlist could not be queued: {err}")
+        return
+    job = _wait_status(jid, time.time() + 120)
+    status = (job or {}).get("status")
+    if status != "pick":
+        if status in ("downloading", "converting", "done"):
+            request("POST", f"/ctl/{jid}/stop")
+            raise SystemExit("YouTube watch?v=…&list=… link did not open the picker")
+        print(f"::warning::YT_PLAYLIST_NOT_READ status={status} code={(job or {}).get('error_code')}: {((job or {}).get('error_tech') or '')[:200]}")
+        if status not in ("error",):
+            request("POST", f"/ctl/{jid}/stop")
+        return
+    ents = job.get("entries") or []
+    print(f"YT_PLAYLIST_OK items={len(ents)} current={job.get('current')} skipped={job.get('skipped')}")
+    if job.get("current") != 0:
+        raise SystemExit(f"pasted video should be item 0, got {job.get('current')}")
+    code, d = request("GET", f"/entry_size/{jid}/0", timeout=120)
+    print(f"  entry 0 size -> {code} {d}")
+    if code != 200 or not isinstance(d, dict) or d.get("state") not in ("ok", "unknown"):
+        raise SystemExit(f"/entry_size failed: {code} {d}")
+    if d.get("state") != "ok":
+        print("::warning::size unknown for entry 0 (site may block size lookups)")
+    request("POST", f"/pick/{jid}", {"indices": []})
+    # 合輯：只下載單一影片，不應開啟選集
+    jid2, _ = start_download("https://www.youtube.com/watch?v=OjW7wFbsYSU&list=RDOjW7wFbsYSU", "h264")
+    if jid2:
+        j2 = _wait_status(jid2, time.time() + 120)
+        st2 = (j2 or {}).get("status")
+        print(f"  mix link -> status={st2}")
+        if j2 and j2.get("status") not in ("error",):
+            request("POST", f"/ctl/{jid2}/stop")
+        request("POST", f"/delete/{jid2}", {"file": True, "permanent": True})
+        if st2 == "pick":
+            raise SystemExit("mix (list=RD…) should not open the picker")
+
+
 # Installer CI: also make sure the bundled yt-dlp + ffmpeg path works (TikTok,
 # then YouTube). Site blocks are only warnings; errors that point at a broken
 # bundle (missing module, crash) fail the test.
@@ -376,6 +430,7 @@ def main():
     downloaded = run_downloads()
     check_bilibili()
     check_bilibili_user_url()
+    check_youtube_playlist()
     if os.environ.get("SMOKE_YTDLP"):
         check_ytdlp()
     if downloaded:

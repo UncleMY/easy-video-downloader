@@ -3,6 +3,26 @@
 本專案的所有重要改動都記錄在這裏。
 All notable changes to this project are recorded here.
 
+## v1.2.2 — 2026-12-10
+
+### 中文
+
+**新增**
+- 選擇集數視窗會顯示每集的大小，例如「1:15:31 · 2.0 GB」。大小按目前選擇的格式及解像度計算；只能估計時（例如按位元率 × 長度計算）會標示「約」，網站沒有提供大小時顯示「大小未知」，不會自行猜測。
+- 「已選 x / y」下方會顯示所選集數的總大小及儲存資料夾的剩餘空間，例如「共約 3.4 GB · 剩餘 120 GB」，勾選改變時即時更新。總大小超過剩餘空間時會以紅色顯示，並提示少選幾集；按「下載所選」後原有的空間檢查保持不變。
+- 大小在背景逐集計算（最多同時兩集），先計算畫面上看得見的集數；清單可即時使用，未計算完成的集數顯示「計算中…」。
+- YouTube 播放清單：貼上帶有 `list=` 的連結（`watch?v=…&list=…` 或 `playlist?list=…`）會開啟同一個選集視窗，列出清單內每一條影片的名稱、長度及大小，預設全部勾選。如只想要貼上的那一條，可按「只下載貼上的這一條」。
+- 自動產生的清單（例如合輯 `list=RD…`、稍後觀看 `WL`、喜歡的影片 `LL`）不會開啟選集視窗，照舊只下載貼上的影片。私人或已刪除的影片會自動略過；播放清單無法讀取時，改為只下載貼上的影片。
+
+### English
+
+**Added**
+- The episode picker shows each item's size, for example “1:15:31 · 2.0 GB”, based on the chosen format and resolution. Estimates (for example bitrate × duration) are marked “about”; when a site gives no size, it shows “Size unknown” instead of guessing.
+- Below “x of y selected”, the picker shows the total size of the ticked items and the free space in the save folder, for example “About 3.4 GB in total · 120 GB free”, updated as you tick. If the total is larger than the free space it turns red with a hint to select fewer items. The existing space check after pressing “Download selected” still runs.
+- Sizes are worked out in the background, one item at a time (at most two at once), visible rows first. The list can be used straight away; rows still being checked show “Checking…”.
+- YouTube playlists: a link with `list=` (`watch?v=…&list=…` or `playlist?list=…`) opens the same picker with every video in the playlist, with title, duration and size, all ticked by default. To get only the video you pasted, press “Download only the pasted video”.
+- Auto-generated lists (mixes `list=RD…`, Watch later `WL`, Liked videos `LL`) do not open the picker; the link downloads the single video as before. Private or deleted videos are skipped; if the playlist cannot be read, the pasted video is downloaded on its own.
+
 ## v1.2.1 — 2026-12-10
 
 ### 中文

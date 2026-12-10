@@ -76,7 +76,7 @@ Diese Funktionen gibt es ab Version 1.1.0. Die Hauptansicht bleibt einfach: Link
 - **Einträge einzeln löschen:** Im Menü „⋯“ eines fertigen Eintrags gibt es „Nur aus der Liste entfernen“ und „Datei löschen…“ (mit Rückfrage; die Datei landet im Papierkorb und lässt sich wiederherstellen).
 - **Erneut versuchen:** Fehlgeschlagene oder gestoppte Einträge haben die Schaltfläche **Erneut versuchen**; der Link muss nicht neu eingefügt werden.
 - **Bilibili:** einzelne Videos und Videos mit mehreren Teilen.
-- **Folgenauswahl:** Bei Bilibili-Videos mit mehreren Teilen und YouTube-Playlists öffnet sich eine Liste, in der Sie Folgen ankreuzen oder alle bzw. keine auswählen.
+- **Folgenauswahl:** Bei Bilibili-Videos mit mehreren Teilen und YouTube-Playlists öffnet sich eine Liste, in der Sie Folgen ankreuzen oder alle bzw. keine auswählen. Jede Folge zeigt ihre ungefähre Größe, dazu die Gesamtgröße der Auswahl und den freien Speicherplatz.
 - **Fortschritt:** Prozent, Geschwindigkeit, Restzeit und Dateigröße; wenn der freie Speicherplatz knapp werden könnte, werden Sie vor dem Download gewarnt.
 - **Hinweis auf Duplikate:** Haben Sie ein Video schon heruntergeladen, werden Sie gefragt, ob Sie es überspringen oder erneut laden möchten.
 - **Untertitel (optional):** Bieten YouTube oder Bilibili Untertitel an, werden sie als `.srt`-Dateien mitgespeichert.

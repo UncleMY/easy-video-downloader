@@ -76,7 +76,7 @@ These features are available from version 1.1.0. The main screen stays simple: p
 - **Delete one item at a time:** the “⋯” menu on each finished item offers “Remove from list only” or “Delete file…” (you are asked to confirm, and the file goes to the Trash or Recycle Bin, so you can still restore it).
 - **Retry:** failed or stopped items have a **Retry** button, so you do not need to paste the link again.
 - **Bilibili:** single videos and multi-part videos.
-- **Episode picker:** multi-part Bilibili videos and YouTube playlists open a list where you tick the episodes you want, or select all or none.
+- **Episode picker:** multi-part Bilibili videos and YouTube playlists open a list where you tick the episodes you want, or select all or none. Each item shows its approximate size, with the total of your selection and the free space.
 - **Progress:** percentage, speed, time left and file size; if free disk space may not be enough, you are warned before the download starts.
 - **Duplicate warning:** if you have already downloaded the same video, you are asked whether to skip it or download it again.
 - **Subtitles (optional):** when YouTube or Bilibili provide them, subtitles are saved as `.srt` files.

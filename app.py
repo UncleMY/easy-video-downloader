@@ -12,7 +12,7 @@ from flask import Flask, request, jsonify
 import yt_dlp, imageio_ffmpeg
 from opencc import OpenCC
 
-APP_VERSION = '1.2.1'
+APP_VERSION = '1.2.2'
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 # 安裝版（PyInstaller 打包）：程式檔案在唯讀的安裝資料夾，網頁檔在 _MEIPASS
 FROZEN = bool(getattr(sys, 'frozen', False))
@@ -889,7 +889,8 @@ def bili_cookie_header(job):
 
 def bili_api(path, job, params):
     q = urllib.parse.urlencode(params)
-    h = {'User-Agent': DUA, 'Referer': 'https://www.bilibili.com/', 'Cookie': job.setdefault('_bili_cookie', bili_cookie_header(job))}
+    if not job.get('_bili_cookie'): job['_bili_cookie'] = bili_cookie_header(job)   # 只讀取一次
+    h = {'User-Agent': DUA, 'Referer': 'https://www.bilibili.com/', 'Cookie': job['_bili_cookie']}
     r = urlopen(urllib.request.Request(f'https://api.bilibili.com{path}?{q}', headers=h), timeout=30)
     d = json.load(r)
     if d.get('code') != 0:
@@ -1027,11 +1028,72 @@ def fmt_for(mode, res):
                 f'bv*{hf}[ext=mp4]+ba[ext=m4a]/b{hf}/bv*{hf}+ba/b')
     return f'bv*{hf}[ext=mp4]+ba[ext=m4a]/bv*{hf}+ba/b{hf}/b'
 
+# YouTube 自動產生的清單（合輯 RD…、稍後觀看 WL、喜歡的影片 LL 等）不當作播放清單
+# Auto-generated YouTube lists (mixes RD…, Watch later WL, Liked LL, …) are not treated as playlists
+YT_AUTO_LIST = re.compile(r'^(RD|UL|TL|LL$|WL$|LM$|FL$)')
+
+def _yt_host(url):
+    try:
+        h = (urllib.parse.urlsplit(url.strip()).hostname or '').lower()
+    except ValueError:
+        return ''
+    return h if (h in ('youtube.com', 'youtu.be') or h.endswith('.youtube.com')) else ''
+
+def youtube_list_id(url):
+    """YouTube 連結中的播放清單 ID（list=）；自動產生的清單傳回 None。"""
+    if not _yt_host(url): return None
+    q = urllib.parse.parse_qs(urllib.parse.urlsplit(url.strip()).query)
+    lid = (q.get('list') or [''])[0].strip()
+    if not re.fullmatch(r'[A-Za-z0-9_-]{2,64}', lid) or YT_AUTO_LIST.match(lid): return None
+    return lid
+
+def youtube_video_id(url):
+    """YouTube 連結中的影片 ID（watch?v=、youtu.be/、shorts/）。"""
+    h = _yt_host(url)
+    if not h: return None
+    u = urllib.parse.urlsplit(url.strip())
+    v = (urllib.parse.parse_qs(u.query).get('v') or [''])[0]
+    if not v and h == 'youtu.be': v = u.path.strip('/').split('/')[0]
+    if not v:
+        m = re.match(r'^/(?:shorts|live|embed)/([A-Za-z0-9_-]{11})', u.path)
+        v = m.group(1) if m else ''
+    return v if re.fullmatch(r'[A-Za-z0-9_-]{11}', v or '') else None
+
 def is_single_url(url, platform):
     if platform == 'YouTube':
-        # watch?v=…&list=… 只下載這一條；純播放清單才顯示選集
+        # 有播放清單（list=，不包括合輯等自動清單）時顯示選集；否則 watch?v=… 只下載這一條
+        if youtube_list_id(url): return False
         return not re.search(r'youtube\.com/(playlist|@|channel/|c/|user/)', url) or 'watch?' in url
     return False
+
+YT_HIDDEN_TITLES = ('[Private video]', '[Deleted video]', '[Unavailable video]')
+
+def usable_entry(e):
+    """略過私人、已刪除的影片。"""
+    if not e or not (e.get('url') or e.get('webpage_url')): return False
+    if (e.get('title') or '').strip() in YT_HIDDEN_TITLES: return False
+    if e.get('availability') in ('private', 'needs_auth', 'subscriber_only', 'premium_only'): return False
+    return True
+
+AUDIO_BPS = 192000 / 8   # 轉為 192 kbps MP3
+
+def size_from_info(info, mode='h264'):
+    """由 yt-dlp -J 資料估計檔案大小。傳回 (位元組, 是否估計)；無法得知時傳回 (None, False)。"""
+    d = info.get('duration') or 0
+    if mode == 'audio':
+        return (int(AUDIO_BPS * d), True) if d else (None, False)
+    rf = info.get('requested_formats') or [info]
+    total = 0; approx = False
+    for f in rf:
+        if f.get('filesize'):
+            total += f['filesize']
+        elif f.get('filesize_approx'):
+            total += f['filesize_approx']; approx = True
+        elif f.get('tbr') and d:
+            total += f['tbr'] * 1000 / 8 * d; approx = True
+        else:
+            return None, False
+    return (int(total), approx) if total > 0 else (None, False)
 
 def cookie_args(job):
     if job.get('use_login'):
@@ -1047,22 +1109,40 @@ def cookie_args(job):
 def ytdlp_probe(job):
     url = job['url']
     cmd = YTDLP + ['-J', '--no-warnings', '--no-color', '-f', fmt_for(job['mode'], job.get('resolution'))]
-    if job.get('single') or is_single_url(url, job['platform']):
+    single = job.get('single') or is_single_url(url, job['platform'])
+    yt_list = None if single or job['platform'] != 'YouTube' else youtube_list_id(url)
+    yt_vid = youtube_video_id(url) if yt_list else None
+    if single:
         cmd.append('--no-playlist')
     else:
         cmd.append('--flat-playlist')
-    cmd += cookie_args(job) + ['--', url]
+    # watch?v=…&list=…：讀取整個播放清單（較快、不受 index 影響）
+    target = f'https://www.youtube.com/playlist?list={yt_list}' if yt_list else url
+    cmd += cookie_args(job) + ['--', target]
     wait_for_update()
-    info = run_json(job['id'], cmd, keep=job)
+    try:
+        info = run_json(job['id'], cmd, keep=job)
+    except Interrupted:
+        raise
+    except Exception:
+        if not yt_vid: raise
+        # 播放清單讀取失敗（例如私人清單）：改為只下載貼上的這一條
+        job['url'] = f'https://www.youtube.com/watch?v={yt_vid}'; job['single'] = True
+        return ytdlp_probe(job)
     if info.get('_type') == 'playlist':
-        ents = [e for e in (info.get('entries') or []) if e]
-        if len(ents) == 1 and ents[0].get('url'):
-            job['url'] = ents[0]['url']; job['single'] = True
+        raw = [e for e in (info.get('entries') or []) if e]
+        ents = [e for e in raw if usable_entry(e)]
+        if len(ents) == 1:
+            job['url'] = ents[0].get('url') or ents[0].get('webpage_url'); job['single'] = True
+            return ytdlp_probe(job)
+        if not ents and yt_vid:
+            job['url'] = f'https://www.youtube.com/watch?v={yt_vid}'; job['single'] = True
             return ytdlp_probe(job)
         th = info.get('thumbnail') or next((t.get('url') for t in reversed(info.get('thumbnails') or []) if t.get('url')), None)
-        return dict(_type='playlist', title=info.get('title'), thumb=th, entries=[
-            dict(url=e.get('url') or e.get('webpage_url'), title=clean_title(e.get('title'), e.get('id') or f'#{i+1}'),
-                 duration=e.get('duration')) for i, e in enumerate(ents) if e.get('url') or e.get('webpage_url')])
+        out = [dict(url=e.get('url') or e.get('webpage_url'), title=clean_title(e.get('title'), e.get('id') or f'#{i+1}'),
+                    duration=e.get('duration'), id=e.get('id')) for i, e in enumerate(ents)]
+        cur = next((i for i, e in enumerate(out) if yt_vid and e.get('id') == yt_vid), None)
+        return dict(_type='playlist', title=info.get('title'), thumb=th, entries=out, current=cur, skipped=len(raw) - len(ents))
     vid = str(info.get('id') or hashlib.md5(url.encode()).hexdigest()[:10])
     job.update(title=clean_title(info.get('title'), vid), thumb=info.get('thumbnail'), duration=info.get('duration') or 0,
                vid=vid, key=f'{(info.get("extractor_key") or job["platform"]).lower()}:{vid}')
@@ -1233,7 +1313,8 @@ def _run(job):
         if pl:
             ents = [e for e in pl['entries'] if e.get('url')]
             if not ents: raise Exception('NO_ENTRIES')
-            job.update(status='pick', title=clean_title(pl.get('title'), 'playlist'), entries=ents, thumb=pl.get('thumb'))
+            job.update(status='pick', title=clean_title(pl.get('title'), 'playlist'), entries=ents, thumb=pl.get('thumb'),
+                       current=pl.get('current'), skipped=pl.get('skipped') or 0)
             return
         job['_probed'] = True
     if job.get('mode') == 'audio' and job.get('key') and not job['key'].endswith(':audio'):
@@ -1549,6 +1630,68 @@ def confirm(jid):
         cleanup_temp(job)
         jobs.pop(jid, None); CTRL.pop(jid, None)
     return jsonify(ok=True)
+
+# ---------- 選集：逐集計算大小（背景、限制同時數量） ----------
+SIZE_SEM = threading.Semaphore(2)
+
+def bili_entry_size(job, e):
+    """Bilibili 分集大小：用官方網頁介面的位元率 × 長度估計。"""
+    key, p = bili_parse(e['url'])
+    v = job.get('_bili_view') or bili_api('/x/web-interface/view', job, {key[0]: key[1]})
+    job['_bili_view'] = v
+    pages = v.get('pages') or []
+    pg = next((x for x in pages if x['page'] == (p or 1)), None)
+    if not pg: return None, False
+    if job['mode'] == 'audio':
+        d = pg.get('duration') or 0
+        return (int(AUDIO_BPS * d), True) if d else (None, False)
+    tmp = dict(_bili=dict(bvid=v['bvid'], cid=pg['cid']), mode=job['mode'], resolution=job.get('resolution'),
+               duration=pg.get('duration'), _bili_cookie=job.get('_bili_cookie') or bili_cookie_header(job))
+    job['_bili_cookie'] = tmp['_bili_cookie']
+    est = bili_pick_streams(tmp)['est']
+    return (est, True) if est else (None, False)
+
+def ytdlp_entry_size(job, e):
+    cmd = YTDLP + ['-J', '--no-warnings', '--no-color', '--no-playlist', '-f', fmt_for(job['mode'], job.get('resolution'))]
+    cmd += cookie_args(job) + ['--', e['url']]
+    p = popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        so, _ = p.communicate(timeout=90)
+    except subprocess.TimeoutExpired:
+        kill_tree(p); return None, False
+    txt = so.decode('utf-8', 'replace').strip()
+    if p.returncode != 0 or '{' not in txt: return None, False
+    info = json.loads(txt[txt.index('{'):])
+    if not e.get('duration') and info.get('duration'): e['duration'] = info['duration']
+    return size_from_info(info, job['mode'])
+
+def entry_size(job, e):
+    if 'size_state' in e: return
+    with SIZE_SEM:
+        if 'size_state' in e: return
+        n, approx = None, False
+        try:
+            if job['platform'] == 'Bilibili':
+                try:
+                    n, approx = bili_entry_size(job, e)
+                except Exception:
+                    n = None
+            if not n and not job.get('_bili_api'):
+                n, approx = ytdlp_entry_size(job, e)
+        except Exception:
+            n = None
+        e['size'] = n; e['size_approx'] = bool(n and approx)
+        e['size_state'] = 'ok' if n else 'unknown'
+
+@app.route('/entry_size/<jid>/<int:i>')
+def entry_size_route(jid, i):
+    job = jobs.get(jid)
+    if not job or job.get('status') != 'pick': return jsonify(ok=False, **err_info('not_found_job')), 404
+    ents = job.get('entries') or []
+    if not 0 <= i < len(ents): return jsonify(ok=False, **err_info('not_found_job')), 404
+    e = ents[i]
+    entry_size(job, e)
+    return jsonify(ok=True, size=e.get('size'), approx=e.get('size_approx', False), state=e.get('size_state'), duration=e.get('duration'))
 
 @app.route('/pick/<jid>', methods=['POST'])
 def pick(jid):

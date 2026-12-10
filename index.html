@@ -97,7 +97,13 @@ footer{text-align:center;color:var(--sub);font-size:12px;margin-top:36px;line-he
 .plist label:last-child{border-bottom:0}
 .plist input{width:18px;height:18px;accent-color:var(--accent);flex-shrink:0}
 .plist .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.plist .d{color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}
+.plist .d{color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.plist label.cur{box-shadow:inset 3px 0 0 var(--accent)}
+.ptotal{font-size:13px;color:var(--sub);margin:-4px 0 10px;font-variant-numeric:tabular-nums}
+.ptotal.low b{color:var(--err)}
+.ptotal .hint{display:block;color:var(--err);margin-top:2px}
+.pnote{font-size:12px;color:var(--sub);margin-top:8px}
+.pone{background:none;color:var(--accent-text);padding:8px 0 0;font-size:13px;font-weight:600}
 .ptools{display:flex;gap:12px;align-items:center;margin-bottom:10px;font-size:13px;color:var(--sub)}
 .ptools button{background:none;color:var(--accent-text);padding:4px 0;font-size:13px;font-weight:600}
 @media (max-width:560px){.steps{grid-template-columns:1fr}header{padding-top:40px}.thumb{width:72px;height:72px}}
@@ -314,6 +320,16 @@ const I18N={
   "pick_all": "全選",
   "pick_none": "全不選",
   "pick_go": "下載所選（{n}）",
+  "size_calc": "計算中…",
+  "size_unknown": "大小未知",
+  "size_approx": "約 {s}",
+  "pick_total": "共約 {t}",
+  "pick_total_exact": "共 {t}",
+  "pick_free": "剩餘 {f}",
+  "pick_unknown": "{n} 集大小未知",
+  "pick_low": "儲存空間不足，請少選幾集。",
+  "pick_one": "只下載貼上的這一條",
+  "pick_skipped": "已略過 {n} 條私人或已刪除的影片",
   "subs_ok": "已下載 {n} 個字幕檔",
   "subs_none": "沒有可用的字幕",
   "e_no_bili_login": "在 {b} 找不到 Bilibili 的登入資料，請先在 {b} 登入 Bilibili，或在「設定」關閉 Bilibili 登入。",
@@ -477,6 +493,16 @@ const I18N={
   "pick_all": "全选",
   "pick_none": "全不选",
   "pick_go": "下载所选（{n}）",
+  "size_calc": "计算中…",
+  "size_unknown": "大小未知",
+  "size_approx": "约 {s}",
+  "pick_total": "共约 {t}",
+  "pick_total_exact": "共 {t}",
+  "pick_free": "剩余 {f}",
+  "pick_unknown": "{n} 集大小未知",
+  "pick_low": "存储空间不足，请少选几集。",
+  "pick_one": "只下载粘贴的这一条",
+  "pick_skipped": "已跳过 {n} 条私人或已删除的视频",
   "subs_ok": "已下载 {n} 个字幕文件",
   "subs_none": "没有可用的字幕",
   "e_no_bili_login": "在 {b} 中找不到 Bilibili 的登录信息，请先在 {b} 登录 Bilibili，或在“设置”中关闭 Bilibili 登录。",
@@ -640,6 +666,16 @@ const I18N={
   "pick_all": "Select all",
   "pick_none": "Select none",
   "pick_go": "Download selected ({n})",
+  "size_calc": "Checking…",
+  "size_unknown": "Size unknown",
+  "size_approx": "about {s}",
+  "pick_total": "About {t} in total",
+  "pick_total_exact": "{t} in total",
+  "pick_free": "{f} free",
+  "pick_unknown": "size unknown for {n}",
+  "pick_low": "Not enough space. Please select fewer items.",
+  "pick_one": "Download only the pasted video",
+  "pick_skipped": "Skipped {n} private or deleted videos",
   "subs_ok": "{n} subtitle file(s) downloaded",
   "subs_none": "No subtitles available",
   "e_no_bili_login": "No Bilibili sign-in was found in {b}. Sign in to Bilibili in {b} first, or turn off Bilibili sign-in in Settings.",
@@ -803,6 +839,16 @@ const I18N={
   "pick_all": "すべて選択",
   "pick_none": "すべて解除",
   "pick_go": "選択した動画をダウンロード（{n}）",
+  "size_calc": "確認中…",
+  "size_unknown": "サイズ不明",
+  "size_approx": "約 {s}",
+  "pick_total": "合計 約 {t}",
+  "pick_total_exact": "合計 {t}",
+  "pick_free": "空き {f}",
+  "pick_unknown": "{n} 件はサイズ不明",
+  "pick_low": "空き容量が足りません。選ぶ動画を減らしてください。",
+  "pick_one": "貼り付けた動画だけをダウンロード",
+  "pick_skipped": "非公開または削除済みの動画 {n} 件をスキップしました",
   "subs_ok": "字幕ファイルを {n} 件ダウンロードしました",
   "subs_none": "利用できる字幕はありません",
   "e_no_bili_login": "{b} に Bilibili のログイン情報が見つかりません。先に {b} で Bilibili にログインするか、「設定」で Bilibili ログインをオフにしてください。",
@@ -966,6 +1012,16 @@ const I18N={
   "pick_all": "Alle auswählen",
   "pick_none": "Keine auswählen",
   "pick_go": "Auswahl herunterladen ({n})",
+  "size_calc": "Wird ermittelt…",
+  "size_unknown": "Größe unbekannt",
+  "size_approx": "ca. {s}",
+  "pick_total": "Insgesamt ca. {t}",
+  "pick_total_exact": "Insgesamt {t}",
+  "pick_free": "{f} frei",
+  "pick_unknown": "Größe bei {n} unbekannt",
+  "pick_low": "Nicht genug Speicherplatz. Bitte weniger auswählen.",
+  "pick_one": "Nur das eingefügte Video herunterladen",
+  "pick_skipped": "{n} private oder gelöschte Videos übersprungen",
   "subs_ok": "{n} Untertiteldatei(en) geladen",
   "subs_none": "Keine Untertitel verfügbar",
   "e_no_bili_login": "In {b} wurde keine Bilibili-Anmeldung gefunden. Melden Sie sich zuerst in {b} bei Bilibili an oder schalten Sie die Bilibili-Anmeldung in den Einstellungen aus.",
@@ -1129,6 +1185,16 @@ const I18N={
   "pick_all": "Selecionar todos",
   "pick_none": "Desmarcar todos",
   "pick_go": "Baixar selecionados ({n})",
+  "size_calc": "Calculando…",
+  "size_unknown": "Tamanho desconhecido",
+  "size_approx": "cerca de {s}",
+  "pick_total": "Cerca de {t} no total",
+  "pick_total_exact": "{t} no total",
+  "pick_free": "{f} livres",
+  "pick_unknown": "tamanho desconhecido em {n}",
+  "pick_low": "Espaço insuficiente. Selecione menos itens.",
+  "pick_one": "Baixar só o vídeo colado",
+  "pick_skipped": "{n} vídeos privados ou excluídos foram ignorados",
   "subs_ok": "{n} arquivo(s) de legenda baixado(s)",
   "subs_none": "Nenhuma legenda disponível",
   "e_no_bili_login": "Nenhum login do Bilibili foi encontrado no {b}. Entre no Bilibili pelo {b} primeiro ou desative o login do Bilibili em Configurações.",
@@ -1292,6 +1358,16 @@ const I18N={
   "pick_all": "सभी चुनें",
   "pick_none": "कोई नहीं",
   "pick_go": "चुने हुए डाउनलोड करें ({n})",
+  "size_calc": "गणना हो रही है…",
+  "size_unknown": "साइज़ पता नहीं",
+  "size_approx": "लगभग {s}",
+  "pick_total": "कुल लगभग {t}",
+  "pick_total_exact": "कुल {t}",
+  "pick_free": "{f} खाली",
+  "pick_unknown": "{n} का साइज़ पता नहीं",
+  "pick_low": "जगह कम है। कृपया कम आइटम चुनें।",
+  "pick_one": "सिर्फ़ पेस्ट किया गया वीडियो डाउनलोड करें",
+  "pick_skipped": "{n} निजी या हटाए गए वीडियो छोड़ दिए गए",
   "subs_ok": "{n} सबटाइटल फ़ाइलें डाउनलोड हुईं",
   "subs_none": "कोई सबटाइटल उपलब्ध नहीं",
   "e_no_bili_login": "{b} में Bilibili का लॉग इन नहीं मिला। पहले {b} में Bilibili पर लॉग इन करें, या सेटिंग्स में Bilibili लॉग इन बंद करें।",
@@ -1413,7 +1489,7 @@ function showModal(kind,html,focusSel){
   m.innerHTML=`<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="dialog" role="dialog" aria-modal="true">${html}</div></div>`;
   const f=focusSel&&m.querySelector(focusSel);(f||m.querySelector('button'))?.focus();
 }
-function closeModal(){const m=$('modal');m.innerHTML='';m.dataset.kind='';if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+function closeModal(){PICK=null;const m=$('modal');m.innerHTML='';m.dataset.kind='';if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 
 function confirmDelete(id){
   openMenu=null;render(true);
@@ -1431,18 +1507,73 @@ async function doDelete(id,permanent){
   if(!r.ok)showErr(r.d);refresh()}
 
 /* 選集 */
+/* PICKSUM-BEGIN（純函數，tests/unit_test.py 會用 node 測試） */
+function sizeText(b){if(b==null||!(b>0))return'';if(b>=1073741824)return(b/1073741824).toFixed(1)+' GB';if(b>=1048576)return(b>=104857600?Math.round(b/1048576):(b/1048576).toFixed(1))+' MB';return Math.max(1,Math.round(b/1024))+' KB'}
+/* items：[{sel, state:'pending'|'ok'|'unknown', size, approx}]；free：剩餘位元組或 null */
+function pickSummary(items,free){
+  let n=0,total=0,approx=false,pending=0,unknown=0;
+  for(const it of items){if(!it.sel)continue;n++;if(it.state==='ok'&&it.size>0){total+=it.size;if(it.approx)approx=true}else if(it.state==='unknown')unknown++;else pending++}
+  if(pending||unknown)approx=true;
+  return{n,total,approx,pending,unknown,low:free!=null&&total>free};
+}
+/* PICKSUM-END */
+let PICK=null;   // 目前開啟的選集視窗 {id, st:[]}
+function entryState(e){return e.size_state?{state:e.size_state,size:e.size,approx:!!e.size_approx}:{state:'pending'}}
+function sizeCell(st){return st.state==='ok'?(st.approx?T('size_approx',{s:sizeText(st.size)}):sizeText(st.size)):st.state==='unknown'?T('size_unknown'):T('size_calc')}
+function rowDur(e,st){const d=dur(e.duration);return(d?d+' · ':'')+sizeCell(st)}
 function openPicker(id){
   const j=JOBS.find(x=>x.id===id);if(!j||!j.entries)return;
-  const rows=j.entries.map((e,i)=>`<label><input type="checkbox" value="${i}" checked onchange="pickCount()"><span class="t">${i+1}. ${esc(e.title||'')}</span><span class="d">${esc(dur(e.duration))}</span></label>`).join('');
+  const p={id,st:j.entries.map(entryState),busy:new Set(),vis:new Set()};
+  const rows=j.entries.map((e,i)=>`<label${i===j.current?' class="cur"':''}><input type="checkbox" value="${i}" checked onchange="pickCount()"><span class="t" title="${esc(e.title||'')}">${i+1}. ${esc(e.title||'')}</span><span class="d" id="pd${i}">${esc(rowDur(e,p.st[i]))}</span></label>`).join('');
+  const one=j.current!=null?`<button class="pone" onclick="pickOne('${id}',${j.current})">${esc(T('pick_one'))}</button>`:'';
+  const skipped=j.skipped?`<div class="pnote">${esc(T('pick_skipped',{n:j.skipped}))}</div>`:'';
   showModal('pick',`<h3>${esc(T('pick_title'))}</h3><div class="body"><div class="meta" style="margin:-6px 0 12px">${esc(j.title||'')}</div>
   <div class="ptools"><span id="pcount"></span><span class="spacer"></span><button onclick="pickAll(true)">${esc(T('pick_all'))}</button><button onclick="pickAll(false)">${esc(T('pick_none'))}</button></div>
-  <div class="plist">${rows}</div></div>
+  <div class="ptotal" id="ptotal"></div>
+  <div class="plist">${rows}</div>${one}${skipped}</div>
   <div class="foot"><button class="ghost" onclick="closeModal()">${esc(T('cancel'))}</button><button class="primary" id="pgo" onclick="doPick('${id}')"></button></div>`,'#pgo');
+  PICK=p;p.entries=j.entries;
+  // 先計算看得見的集數（長清單逐步計算）
+  if('IntersectionObserver' in window){const ob=new IntersectionObserver(es=>es.forEach(x=>{const i=+x.target.querySelector('input').value;x.isIntersecting?p.vis.add(i):p.vis.delete(i)}),{root:document.querySelector('.plist')});document.querySelectorAll('.plist label').forEach(l=>ob.observe(l));p.ob=ob}
   pickCount();
+  loadSettings().then(()=>{if(PICK===p)pickCount()});
+  for(let k=0;k<2;k++)sizeWorker(p);
+}
+function nextSize(p){
+  const free=i=>p.st[i].state==='pending'&&!p.busy.has(i);
+  for(const i of [...p.vis].sort((a,b)=>a-b))if(free(i))return i;
+  for(let i=0;i<p.st.length;i++)if(free(i))return i;
+  return -1;
+}
+async function sizeWorker(p){
+  await new Promise(r=>setTimeout(r,50));
+  while(PICK===p){
+    const i=nextSize(p);if(i<0)break;
+    p.busy.add(i);let st={state:'unknown'};
+    try{const d=await (await fetch(`/entry_size/${p.id}/${i}`)).json();if(d&&d.ok){st=d.state==='ok'?{state:'ok',size:d.size,approx:!!d.approx}:{state:'unknown'};if(d.duration&&!p.entries[i].duration)p.entries[i].duration=d.duration}}catch(e){}
+    p.busy.delete(i);p.st[i]=st;
+    if(PICK!==p)break;
+    const c=$('pd'+i);if(c)c.textContent=rowDur(p.entries[i],st);
+    pickCount();
+  }
+  if(PICK!==p&&p.ob)p.ob.disconnect();
 }
 function pickAll(v){document.querySelectorAll('.plist input').forEach(c=>c.checked=v);pickCount()}
-function pickCount(){const all=[...document.querySelectorAll('.plist input')],n=all.filter(c=>c.checked).length;$('pcount').textContent=T('pick_count',{a:n,b:all.length});const g=$('pgo');g.textContent=T('pick_go',{n});g.disabled=!n}
+function pickCount(){
+  const all=[...document.querySelectorAll('.plist input')],n=all.filter(c=>c.checked).length;$('pcount').textContent=T('pick_count',{a:n,b:all.length});const g=$('pgo');g.textContent=T('pick_go',{n});g.disabled=!n;
+  const el=$('ptotal');if(!el||!PICK)return;
+  const free=SET&&SET.free!=null?SET.free:null;
+  const s=pickSummary(all.map(c=>Object.assign({sel:c.checked},PICK.st[+c.value])),free);
+  const parts=[];
+  if(s.total>0)parts.push(`<b>${esc(T(s.approx?'pick_total':'pick_total_exact',{t:sizeText(s.total)}))}</b>`);
+  if(s.pending&&n)parts.push(esc(T('size_calc')));
+  if(s.unknown)parts.push(esc(T('pick_unknown',{n:s.unknown})));
+  if(free!=null)parts.push(esc(T('pick_free',{f:sizeText(free)})));
+  el.className='ptotal'+(s.low?' low':'');
+  el.innerHTML=parts.join(' · ')+(s.low?`<span class="hint">${esc(T('pick_low'))}</span>`:'');
+}
 async function doPick(id){const idx=[...document.querySelectorAll('.plist input')].filter(c=>c.checked).map(c=>+c.value);closeModal();await post(`/pick/${id}`,{indices:idx});refresh()}
+async function pickOne(id,i){closeModal();await post(`/pick/${id}`,{indices:[i]});refresh()}
 
 /* 設定 */
 async function loadSettings(){try{SET=await (await fetch('/settings')).json()}catch(e){}modeLabels();$('savedir').textContent=(SET&&SET.save_dir)||SAVE_DIR}

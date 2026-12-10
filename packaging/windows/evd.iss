@@ -1,5 +1,5 @@
 ﻿; Easy Video Downloader — Windows 安裝程式 / Windows installer (Inno Setup)
-; 編譯 / Build:  ISCC.exe /DAppVersion=1.2.1 packaging\windows\evd.iss
+; 編譯 / Build:  ISCC.exe /DAppVersion=1.2.2 packaging\windows\evd.iss
 ; 需要先執行 packaging\build.py，產生 dist\EasyVideoDownloader\
 ; Run packaging\build.py first so that dist\EasyVideoDownloader\ exists.
 

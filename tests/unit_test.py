@@ -37,7 +37,7 @@ check("x", P("https://x.com/a/status/1") == "X")
 check("not bilibili", P("https://notbilibili.com.evil.example/video/BV1") != "Bilibili")
 check("find_url in share text", app.find_url("【哔哩哔哩】 https://b23.tv/AbC123 看看") == "https://b23.tv/AbC123")
 
-check("youtube watch is single", app.is_single_url("https://www.youtube.com/watch?v=x&list=PL1", "YouTube"))
+check("youtube watch without list is single", app.is_single_url("https://www.youtube.com/watch?v=x", "YouTube"))
 check("youtube playlist is not single", not app.is_single_url("https://www.youtube.com/playlist?list=PL1", "YouTube"))
 check("bilibili parse p", app.bili_parse("https://www.bilibili.com/video/BV15dCizXEmN?p=3") == (("bvid", "BV15dCizXEmN"), 3))
 
@@ -170,6 +170,69 @@ check("each language has every new message", all(all(('"%s":' % k) in b for k in
 check("generic message has no {detail} placeholder", all("{detail}" not in _re.search(r'"e_generic": "([^"]*)"', b).group(1) for b in _blocks))
 _codes_missing = [c for c in app.ERR_ZH if ('"e_%s":' % c) not in _blocks[0]]
 check("no error code missing a translation (%s)" % _codes_missing, not _codes_missing)
+
+# ---------- v1.2.2：YouTube 播放清單、選集大小 ----------
+L = app.youtube_list_id
+check("list=: watch with playlist", L("https://www.youtube.com/watch?v=OjW7wFbsYSU&list=PLEsDi80DB70k&index=1") == "PLEsDi80DB70k")
+check("list=: playlist page", L("https://www.youtube.com/playlist?list=PLabc_-123") == "PLabc_-123")
+check("list=: youtu.be and mobile", L("https://youtu.be/OjW7wFbsYSU?list=PL1x") == "PL1x" and L("https://m.youtube.com/watch?v=a&list=OLAK5uy_x") == "OLAK5uy_x")
+check("list=: mix RD ignored", L("https://www.youtube.com/watch?v=OjW7wFbsYSU&list=RDOjW7wFbsYSU&start_radio=1") is None)
+check("list=: RDMM / RDCLAK ignored", L("https://www.youtube.com/watch?v=a&list=RDMM") is None and L("https://www.youtube.com/watch?v=a&list=RDCLAK5uy_x") is None)
+check("list=: WL / LL / LM / UL ignored", all(L("https://www.youtube.com/watch?v=a&list=" + x) is None for x in ("WL", "LL", "LM", "ULabc")))
+check("list=: no list", L("https://www.youtube.com/watch?v=a") is None)
+check("list=: other sites ignored", L("https://example.com/watch?v=a&list=PL1") is None and L("https://notyoutube.com.evil/watch?list=PL1") is None)
+S1 = app.is_single_url
+check("watch + playlist opens the picker", not S1("https://www.youtube.com/watch?v=OjW7wFbsYSU&list=PLEsDi80DB70k&index=1", "YouTube"))
+check("watch + mix stays a single video", S1("https://www.youtube.com/watch?v=OjW7wFbsYSU&list=RDOjW7wFbsYSU", "YouTube"))
+check("watch + WL stays a single video", S1("https://www.youtube.com/watch?v=OjW7wFbsYSU&list=WL", "YouTube"))
+check("video id from watch / youtu.be / shorts", app.youtube_video_id("https://www.youtube.com/watch?v=OjW7wFbsYSU&list=PL1") == "OjW7wFbsYSU"
+      and app.youtube_video_id("https://youtu.be/gAWarSIQ7us?list=PL1") == "gAWarSIQ7us"
+      and app.youtube_video_id("https://www.youtube.com/shorts/gAWarSIQ7us") == "gAWarSIQ7us")
+check("private / deleted entries skipped", not app.usable_entry({"url": "u", "title": "[Private video]"})
+      and not app.usable_entry({"url": "u", "title": "[Deleted video]"}) and not app.usable_entry({"url": "u", "title": "x", "availability": "private"})
+      and app.usable_entry({"url": "u", "title": "歸墟 1"}) and not app.usable_entry(None))
+SF = app.size_from_info
+check("size: exact filesizes summed", SF({"duration": 60, "requested_formats": [{"filesize": 1000}, {"filesize": 500}]}) == (1500, False))
+check("size: filesize_approx marks estimate", SF({"duration": 60, "requested_formats": [{"filesize": 1000}, {"filesize_approx": 500}]}) == (1500, True))
+check("size: bitrate x duration is an estimate", SF({"duration": 100, "requested_formats": [{"tbr": 800}]}) == (10000000, True))
+check("size: unknown part means unknown (no guess)", SF({"duration": 0, "requested_formats": [{"filesize": 1000}, {}]}) == (None, False))
+check("size: nothing known", SF({}) == (None, False))
+check("size: audio mode is an estimate from duration", SF({"duration": 100}, "audio") == (2400000, True))
+
+# 網頁的大小格式及合計（用 node 執行 index.html 內的函數）
+import shutil as _sh, subprocess as _sp, json as _js
+_page = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "index.html"), encoding="utf-8").read()
+_js_src = _page[_page.index("/* PICKSUM-BEGIN"):_page.index("/* PICKSUM-END */")]
+_node = _sh.which("node")
+if _node:
+    GB = 1073741824
+    _prog = _js_src + r"""
+const out={};
+out.fmt=[sizeText(1.2*1073741824),sizeText(350*1048576),sizeText(5.25*1048576),sizeText(2048),sizeText(0),sizeText(null)];
+const it=(sel,state,size,approx)=>({sel,state,size,approx});
+out.all=pickSummary([it(true,'ok',GB,false),it(true,'ok',2*GB,true),it(false,'ok',5*GB,false)],10*GB);
+out.exact=pickSummary([it(true,'ok',GB,false),it(true,'ok',GB,false)],null);
+out.unknown=pickSummary([it(true,'ok',GB,false),it(true,'unknown'),it(true,'pending')],10*GB);
+out.low=pickSummary([it(true,'ok',3*GB,false),it(true,'ok',2*GB,false)],4*GB);
+out.lowOff=pickSummary([it(true,'ok',3*GB,false),it(false,'ok',2*GB,false)],4*GB);
+console.log(JSON.stringify(out));
+""".replace("GB", str(GB))
+    r = _sp.run([_node, "-e", _prog], capture_output=True, text=True, encoding="utf-8")
+    o = _js.loads(r.stdout) if r.returncode == 0 else {}
+    check("js size format", o.get("fmt") == ["1.2 GB", "350 MB", "5.3 MB", "2 KB", "", ""])
+    a = o.get("all", {})
+    check("js total of ticked items only", a.get("n") == 2 and a.get("total") == 3 * GB and a.get("approx") is True and a.get("low") is False)
+    check("js exact total not marked approx, no free space -> not low", o.get("exact", {}).get("approx") is False and o.get("exact", {}).get("low") is False)
+    u = o.get("unknown", {})
+    check("js unknown / pending counted, not guessed", u.get("total") == GB and u.get("unknown") == 1 and u.get("pending") == 1 and u.get("approx") is True)
+    check("js total above free space -> red", o.get("low", {}).get("low") is True)
+    check("js unticking fixes the red state", o.get("lowOff", {}).get("low") is False)
+else:
+    print("skip js checks (node not found)")
+_i18n2 = _page[_page.index("const I18N={"):_page.index("const LANGS=")]
+_blocks2 = _re.split(r'^ "[A-Za-z-]+": \{', _i18n2, flags=_re.M)[1:]
+_need2 = ["size_calc", "size_unknown", "size_approx", "pick_total", "pick_total_exact", "pick_free", "pick_unknown", "pick_low", "pick_one", "pick_skipped"]
+check("each language has the new picker strings", len(_blocks2) == 7 and all(all(('"%s":' % k) in b for k in _need2) for b in _blocks2))
 
 print("")
 if failures:

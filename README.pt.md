@@ -76,7 +76,7 @@ Estes recursos estão disponíveis a partir da versão 1.1.0. A tela principal c
 - **Excluir um item por vez:** o menu “⋯” de cada item concluído oferece “Remover só da lista” ou “Excluir arquivo…” (pede confirmação, e o arquivo vai para a Lixeira, de onde ainda pode ser restaurado).
 - **Tentar de novo:** itens que falharam ou foram interrompidos têm o botão **Tentar de novo**, sem precisar colar o link outra vez.
 - **Bilibili:** vídeos únicos e vídeos com várias partes.
-- **Escolha de episódios:** vídeos do Bilibili com várias partes e playlists do YouTube abrem uma lista em que você marca os episódios desejados, ou seleciona todos ou nenhum.
+- **Escolha de episódios:** vídeos do Bilibili com várias partes e playlists do YouTube abrem uma lista em que você marca os episódios desejados, ou seleciona todos ou nenhum. Cada item mostra o tamanho aproximado, com o total da seleção e o espaço livre.
 - **Progresso:** porcentagem, velocidade, tempo restante e tamanho do arquivo; se o espaço livre no disco puder não bastar, você é avisado antes de o download começar.
 - **Aviso de duplicado:** se você já baixou o mesmo vídeo, o programa pergunta se quer pular ou baixar de novo.
 - **Legendas (opcional):** quando o YouTube ou o Bilibili oferecem legendas, elas são salvas como arquivos `.srt`.
