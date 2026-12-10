@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![test](https://github.com/UncleMY/easy-video-downloader/actions/workflows/test.yml/badge.svg)](https://github.com/UncleMY/easy-video-downloader/actions/workflows/test.yml) ![Windows | macOS | Linux](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)
 
-Paste a video link on your computer to download a public video, or just its audio, from Douyin, TikTok, YouTube, Facebook and X. The program runs only on your computer. For ordinary public videos, you do not need to sign in to anything.
+Paste a video link on your computer to download a public video, or just its audio, from Douyin, TikTok, YouTube, Bilibili, Facebook and X. The program runs only on your computer. For ordinary public videos, you do not need to sign in to anything.
 
 The interface is available in 繁體中文, 简体中文, English, 日本語, Deutsch, Português and हिन्दी. It opens in Traditional Chinese by default; switch languages from the menu at the top right of the page.
 
@@ -49,16 +49,44 @@ The first launch installs the remaining components automatically and may take a 
 
 ## Features
 
-- Public videos from [Douyin](https://www.douyin.com/), [TikTok](https://www.tiktok.com/), [YouTube](https://www.youtube.com/), [Facebook](https://www.facebook.com/) and [X](https://x.com/) (formerly Twitter).
+- Public videos from [Douyin](https://www.douyin.com/), [TikTok](https://www.tiktok.com/), [YouTube](https://www.youtube.com/), [Bilibili](https://www.bilibili.com/), [Facebook](https://www.facebook.com/) and [X](https://x.com/) (formerly Twitter).
 - Douyin videos are saved in the original version, without a watermark.
 - Douyin photo posts can be saved too (as a folder, one file per image).
-- Choose the best quality, a smaller 720p file, or **H.264 for QuickTime** (easier to play in QuickTime on a Mac, up to 1080p).
+- Choose the best quality, or **H.264 for QuickTime** (easier to play in QuickTime on a Mac, and the default). You can cap the maximum resolution in “⚙ Settings” (from 4K down to 480p).
 - Download audio only, as MP3.
 - Paste several links at once, one per line.
 - The interface comes in 7 languages and remembers your choice.
 - Simplified Chinese characters in video titles are converted to Traditional Chinese, and the title is used as the file name.
 
 Content that needs a sign-in to watch (for example private videos or friends-only posts) cannot be downloaded.
+
+## What is new in 1.1, and the settings
+
+These features are available from version 1.1.0. The main screen stays simple: paste a link, choose a format, click **Start download**. Options you rarely need are kept in **⚙ Settings**, next to the format menu, and are remembered.
+
+- **Stop, pause and resume:** pause any download and continue later from where it stopped; stopping deletes the unfinished temporary files.
+- **Delete one item at a time:** the “⋯” menu on each finished item offers “Remove from list only” or “Delete file…” (you are asked to confirm, and the file goes to the Trash or Recycle Bin, so you can still restore it).
+- **Retry:** failed or stopped items have a **Retry** button, so you do not need to paste the link again.
+- **Bilibili:** single videos and multi-part videos.
+- **Episode picker:** multi-part Bilibili videos and YouTube playlists open a list where you tick the episodes you want, or select all or none.
+- **Progress:** percentage, speed, time left and file size; if free disk space may not be enough, you are warned before the download starts.
+- **Duplicate warning:** if you have already downloaded the same video, you are asked whether to skip it or download it again.
+- **Subtitles (optional):** when YouTube or Bilibili provide them, subtitles are saved as `.srt` files.
+- **⚙ Settings:** maximum resolution (no limit, 4K, 1440p, 1080p, 720p, 480p), save folder, subtitles, Bilibili sign-in.
+- **Automatic updates of the download engine:** after the program starts, yt-dlp (the component that does the downloading) updates itself in the background. If that fails, downloads still work.
+
+![Settings window](docs/screenshot-settings-en.png)
+
+### Bilibili and signing in
+
+Without signing in, Bilibili usually offers at most 480p to 720p. For 1080p and higher, turn on “Use my browser’s Bilibili sign-in” in **⚙ Settings**.
+
+> [!CAUTION]
+> **If you turn on Bilibili sign-in, your Bilibili account could be restricted.** If you do not want to take that risk, leave it off.
+>
+> When it is on, each time you download a Bilibili video the program reads, on your computer only, the **cookies** (sign-in data that your browser keeps on your computer) for Bilibili from the browser you chose. The program does not save them, does not upload them anywhere, and never writes them into the project files. The macOS and browser permission prompts are the same as for X above.
+
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each version. Your settings and download history are kept in a `.easy-video-downloader` folder inside your user folder, so they are not lost when you update the program.
 
 ## Requirements and test status
 
@@ -67,6 +95,7 @@ Content that needs a sign-in to watch (for example private videos or friends-onl
   - **Windows:** passed automated testing (windows-latest, including starting with `start.bat` and downloading a video).
   - **macOS:** passed automated testing (macos-latest), and used on a Mac with Apple silicon.
   - **Linux:** passed automated testing (ubuntu-latest).
+- The automated tests also cover settings, stopping and deleting files, and download a Bilibili video. On GitHub’s test machines Bilibili rejects ordinary yt-dlp connections, so only the fallback route (Bilibili’s public web interface) was verified there. The ordinary yt-dlp route and Bilibili sign-in (1080p and higher) have not been tested automatically.
 
 ## More details
 
@@ -89,9 +118,9 @@ You can also double-click `start.sh` in your file manager and choose **Run in Te
 
 ## How to use
 
-1. On Douyin, TikTok, YouTube, Facebook or X, open the video, tap **Share**, then **Copy link**.
+1. On Douyin, TikTok, YouTube, Bilibili, Facebook or X, open the video, tap **Share**, then **Copy link**.
 2. Paste the link into the box in the downloader. You can paste several links, one per line.
-3. Choose a format (best quality, H.264 for QuickTime, 720p, or audio only as MP3), then click **Start download**.
+3. Choose a format (H.264 for QuickTime, best quality, or audio only as MP3), then click **Start download**. To limit the resolution, open **⚙ Settings** first.
 4. When it finishes, click **Play**, or **Show in Finder** (macOS) / **Show in folder** (Windows and Linux).
 5. To change the interface language, use the language menu at the top right of the page.
 6. To quit, close the Terminal or command window, or press Control+C in it. Next time, just double-click the starter again.
@@ -122,6 +151,6 @@ Personal viewing and study only. Get permission from the original creator, and f
 
 ## Disclaimer and licence
 
-This tool is for personal study only. Please respect the copyright of the original creators and the terms of service of each video platform. This project is not affiliated with Douyin, TikTok, YouTube, Facebook or X. The software is provided “as is”, without warranty of any kind; you are solely responsible for any loss, account restriction or legal liability that may arise from using it.
+This tool is for personal study only. Please respect the copyright of the original creators and the terms of service of each video platform. This project is not affiliated with Douyin, TikTok, YouTube, Bilibili, Facebook or X. The software is provided “as is”, without warranty of any kind; you are solely responsible for any loss, account restriction or legal liability that may arise from using it.
 
 See [DISCLAIMER.md](DISCLAIMER.md) for the full text. This project is released under the [MIT License](LICENSE).

@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![test](https://github.com/UncleMY/easy-video-downloader/actions/workflows/test.yml/badge.svg)](https://github.com/UncleMY/easy-video-downloader/actions/workflows/test.yml) ![Windows | macOS | Linux](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)
 
-Cole o link de um vídeo no seu computador para baixar vídeos públicos, ou apenas o áudio, do Douyin, TikTok, YouTube, Facebook e X. O programa roda somente no seu computador. Para vídeos públicos comuns, não é preciso fazer login em nada.
+Cole o link de um vídeo no seu computador para baixar vídeos públicos, ou apenas o áudio, do Douyin, TikTok, YouTube, Bilibili, Facebook e X. O programa roda somente no seu computador. Para vídeos públicos comuns, não é preciso fazer login em nada.
 
 A interface está disponível em 繁體中文, 简体中文, English, 日本語, Deutsch, Português e हिन्दी. Ela abre em chinês tradicional por padrão; troque o idioma no menu do canto superior direito da página.
 
@@ -49,16 +49,44 @@ Na primeira execução, os demais componentes são instalados automaticamente, o
 
 ## Recursos
 
-- Vídeos públicos do [Douyin](https://www.douyin.com/), [TikTok](https://www.tiktok.com/), [YouTube](https://www.youtube.com/), [Facebook](https://www.facebook.com/) e [X](https://x.com/) (antigo Twitter).
+- Vídeos públicos do [Douyin](https://www.douyin.com/), [TikTok](https://www.tiktok.com/), [YouTube](https://www.youtube.com/), [Bilibili](https://www.bilibili.com/), [Facebook](https://www.facebook.com/) e [X](https://x.com/) (antigo Twitter).
 - Os vídeos do Douyin são salvos na versão original, sem marca d’água.
 - Posts de fotos do Douyin também podem ser salvos (em uma pasta, com cada imagem em um arquivo).
-- Escolha a melhor qualidade, um arquivo menor em 720p ou **H.264 compatível com QuickTime** (mais fácil de reproduzir no QuickTime do Mac, até 1080p).
+- Escolha a melhor qualidade ou **H.264 compatível com QuickTime** (mais fácil de reproduzir no QuickTime do Mac; é a opção padrão). A resolução máxima pode ser limitada em “⚙ Configurações” (de 4K até 480p).
 - Baixe somente o áudio, em MP3.
 - Cole vários links de uma vez, um por linha.
 - A interface tem 7 idiomas e lembra a sua escolha.
 - Caracteres do chinês simplificado nos títulos dos vídeos são convertidos para chinês tradicional, e o título é usado como nome do arquivo.
 
 Conteúdos que exigem login para assistir (por exemplo, vídeos privados ou posts só para amigos) não podem ser baixados.
+
+## Novidades da versão 1.1 e as configurações
+
+Estes recursos estão disponíveis a partir da versão 1.1.0. A tela principal continua simples: cole o link, escolha o formato e clique em **Iniciar download**. As opções que você raramente usa ficam em **⚙ Configurações**, ao lado do menu de formato, e são lembradas.
+
+- **Parar, pausar e continuar:** qualquer download pode ser pausado e continuado depois do ponto onde parou; ao parar, os arquivos temporários incompletos são apagados.
+- **Excluir um item por vez:** o menu “⋯” de cada item concluído oferece “Remover só da lista” ou “Excluir arquivo…” (pede confirmação, e o arquivo vai para a Lixeira, de onde ainda pode ser restaurado).
+- **Tentar de novo:** itens que falharam ou foram interrompidos têm o botão **Tentar de novo**, sem precisar colar o link outra vez.
+- **Bilibili:** vídeos únicos e vídeos com várias partes.
+- **Escolha de episódios:** vídeos do Bilibili com várias partes e playlists do YouTube abrem uma lista em que você marca os episódios desejados, ou seleciona todos ou nenhum.
+- **Progresso:** porcentagem, velocidade, tempo restante e tamanho do arquivo; se o espaço livre no disco puder não bastar, você é avisado antes de o download começar.
+- **Aviso de duplicado:** se você já baixou o mesmo vídeo, o programa pergunta se quer pular ou baixar de novo.
+- **Legendas (opcional):** quando o YouTube ou o Bilibili oferecem legendas, elas são salvas como arquivos `.srt`.
+- **⚙ Configurações:** resolução máxima (sem limite, 4K, 1440p, 1080p, 720p, 480p), pasta de destino, legendas e login do Bilibili.
+- **Atualização automática do componente de download:** depois que o programa inicia, o yt-dlp (o componente que faz os downloads) se atualiza em segundo plano. Se isso falhar, os downloads continuam funcionando.
+
+![Janela de configurações](docs/screenshot-settings-pt.png)
+
+### Bilibili e login
+
+Sem login, o Bilibili costuma oferecer no máximo 480p a 720p. Para 1080p ou mais, ative “Usar o login do Bilibili do navegador” em **⚙ Configurações**.
+
+> [!CAUTION]
+> **Se você ativar o login do Bilibili, sua conta do Bilibili pode ser restringida.** Se não quiser correr esse risco, deixe a opção desativada.
+>
+> Quando ela está ativada, a cada download de um vídeo do Bilibili o programa lê, somente no seu computador, os **cookies** (dados de login que o navegador guarda no seu computador) do Bilibili no navegador escolhido. O programa não os salva, não os envia para lugar nenhum e nunca os grava nos arquivos do projeto. Os pedidos de permissão do macOS e dos navegadores são os mesmos descritos acima para o X.
+
+Veja em [CHANGELOG.md](CHANGELOG.md) o que mudou em cada versão. Suas configurações e o histórico de downloads ficam na pasta `.easy-video-downloader`, dentro da sua pasta de usuário, e não se perdem ao atualizar o programa.
 
 ## Requisitos e status dos testes
 
@@ -67,6 +95,7 @@ Conteúdos que exigem login para assistir (por exemplo, vídeos privados ou post
   - **Windows:** aprovado nos testes automáticos (windows-latest, incluindo iniciar pelo `start.bat` e baixar um vídeo).
   - **macOS:** aprovado nos testes automáticos (macos-latest) e em uso em um Mac com Apple Silicon.
   - **Linux:** aprovado nos testes automáticos (ubuntu-latest).
+- Os testes automáticos também cobrem as configurações, parar e excluir arquivos, e baixam um vídeo do Bilibili. Nas máquinas de teste do GitHub, o Bilibili recusa conexões comuns do yt-dlp; por isso só a rota alternativa (a interface web pública do Bilibili) foi verificada. A rota comum do yt-dlp e o login do Bilibili (1080p ou mais) não foram testados automaticamente.
 
 ## Mais detalhes
 
@@ -89,9 +118,9 @@ Você também pode clicar duas vezes em `start.sh` no gerenciador de arquivos e 
 
 ## Como usar
 
-1. No Douyin, TikTok, YouTube, Facebook ou X, abra o vídeo, toque em **Compartilhar** e depois em **Copiar link**.
+1. No Douyin, TikTok, YouTube, Bilibili, Facebook ou X, abra o vídeo, toque em **Compartilhar** e depois em **Copiar link**.
 2. Cole o link na caixa do Baixador de Vídeos. Você pode colar vários links, um por linha.
-3. Escolha o formato (melhor qualidade, H.264 para QuickTime, 720p ou somente áudio em MP3) e clique em **Iniciar download**.
+3. Escolha o formato (H.264 para QuickTime, melhor qualidade ou somente áudio em MP3) e clique em **Iniciar download**. Para limitar a resolução, abra antes **⚙ Configurações**.
 4. Ao terminar, clique em **Reproduzir** ou em **Mostrar no Finder** (macOS) / **Mostrar na pasta** (Windows e Linux).
 5. Para mudar o idioma da interface, use o menu de idiomas no canto superior direito da página.
 6. Para sair, feche a janela do Terminal ou de comando, ou pressione Control+C nela. Da próxima vez, basta clicar duas vezes no arquivo de inicialização.
@@ -122,6 +151,6 @@ Somente para assistir e estudar de forma pessoal. Peça autorização ao criador
 
 ## Aviso legal e licença
 
-Esta ferramenta é somente para estudo pessoal. Respeite os direitos autorais dos criadores originais e os termos de uso de cada plataforma de vídeo. Este projeto não tem nenhum vínculo com Douyin, TikTok, YouTube, Facebook ou X. O software é fornecido “no estado em que se encontra”, sem garantia de qualquer tipo; você é o único responsável por quaisquer perdas, restrições de conta ou responsabilidades legais decorrentes do uso.
+Esta ferramenta é somente para estudo pessoal. Respeite os direitos autorais dos criadores originais e os termos de uso de cada plataforma de vídeo. Este projeto não tem nenhum vínculo com Douyin, TikTok, YouTube, Bilibili, Facebook ou X. O software é fornecido “no estado em que se encontra”, sem garantia de qualquer tipo; você é o único responsável por quaisquer perdas, restrições de conta ou responsabilidades legais decorrentes do uso.
 
 O texto completo está em [DISCLAIMER.md](DISCLAIMER.md) (em chinês e inglês). Este projeto é distribuído sob a [MIT License](LICENSE).

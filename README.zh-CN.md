@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![test](https://github.com/UncleMY/easy-video-downloader/actions/workflows/test.yml/badge.svg)](https://github.com/UncleMY/easy-video-downloader/actions/workflows/test.yml) ![Windows | macOS | Linux](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)
 
-在电脑上粘贴视频链接，即可下载抖音、TikTok、YouTube、Facebook 和 X 的公开视频或音频。程序只在你的电脑上运行，一般情况下无需登录任何账号。
+在电脑上粘贴视频链接，即可下载抖音、TikTok、YouTube、Bilibili、Facebook 和 X 的公开视频或音频。程序只在你的电脑上运行，一般情况下无需登录任何账号。
 
 界面提供繁體中文、简体中文、English、日本語、Deutsch、Português 和 हिन्दी，默认为繁体中文，可在页面右上角切换。
 
@@ -49,16 +49,44 @@
 
 ## 功能
 
-- 支持[抖音](https://www.douyin.com/)、[TikTok](https://www.tiktok.com/)、[YouTube](https://www.youtube.com/)、[Facebook](https://www.facebook.com/) 和 [X](https://x.com/)（原 Twitter）的公开视频。
+- 支持[抖音](https://www.douyin.com/)、[TikTok](https://www.tiktok.com/)、[YouTube](https://www.youtube.com/)、[Bilibili](https://www.bilibili.com/)、[Facebook](https://www.facebook.com/) 和 [X](https://x.com/)（原 Twitter）的公开视频。
 - 抖音视频为原始无水印版本。
 - 可下载抖音图集（以文件夹保存，每张图片单独存为一个文件）。
-- 可选择最高画质、较小的 720p，或“兼容 QuickTime 的 H.264”（便于在 Mac 的 QuickTime 中播放，最高 1080p）。
+- 可选择最高画质，或“兼容 QuickTime 的 H.264”（便于在 Mac 的 QuickTime 中播放，默认选项）。最高分辨率可在“⚙ 设置”中限制（4K 至 480p）。
 - 可只下载音频，保存为 MP3。
 - 可一次粘贴多条链接，每行一条。
 - 界面提供 7 种语言，选择后会自动记住。
 - 视频标题中的简体字会自动转换为繁体字，并用作文件名。
 
 需要登录才能观看的内容（例如私密视频、仅好友可见的帖子）无法下载。
+
+## 新功能和高级设置（1.1 版）
+
+以下功能自 1.1.0 起提供。主界面保持简单：粘贴链接、选择格式、点击“开始下载”。不常用的选项都收在格式菜单旁的“⚙ 设置”中，设置后会自动记住。
+
+- **停止、暂停和继续：** 下载过程中可随时暂停，之后从停下的位置继续；停止则会删除未完成的临时文件。
+- **逐项删除：** 每个项目的“⋯”菜单可选择“仅从记录中移除”，或“删除文件…”（先确认，文件会移到废纸篓／回收站，仍可恢复）。
+- **重试：** 失败或已停止的项目可点击“重试”，无需重新粘贴链接。
+- **Bilibili：** 支持单集视频和多集（分 P）视频。
+- **选择集数：** Bilibili 多集视频和 YouTube 播放列表会弹出集数列表，可勾选、全选或全不选。
+- **进度：** 显示百分比、下载速度、剩余时间和文件大小；磁盘空间可能不足时，会在下载前提示。
+- **重复下载提示：** 如果已下载过同一个视频，会询问是跳过还是再下载一次。
+- **字幕（可选）：** YouTube 和 Bilibili 如有字幕，可同时保存为 `.srt` 文件。
+- **“⚙ 设置”：** 最高分辨率（不限、4K、1440p、1080p、720p、480p）、保存位置、字幕、Bilibili 登录。
+- **自动更新下载组件：** 程序启动后，会在后台自动更新 yt-dlp（负责下载的组件），失败也不影响下载。
+
+![设置界面](docs/screenshot-settings-zh-CN.png)
+
+### Bilibili 和登录
+
+不登录时，Bilibili 一般最高只提供 480p 至 720p。如需下载 1080p 或以上，可在“⚙ 设置”中开启“使用浏览器中的 Bilibili 登录”。
+
+> [!CAUTION]
+> **开启 Bilibili 登录后，你的 Bilibili 账号有可能被限制。** 如果不想承担这个风险，请保持关闭。
+>
+> 开启后，每次下载 Bilibili 视频时，程序会在你的电脑上，临时读取你所选浏览器中 Bilibili 的 **cookie**（浏览器保存在本机的登录信息）。程序不会另行保存这些信息，也不会上传到任何地方，更不会写入本项目的文件中。macOS 和各浏览器的权限提示，与上文 X 的情况相同。
+
+各版本的改动请见 [CHANGELOG.md](CHANGELOG.md)。设置和下载记录保存在你的用户文件夹内的 `.easy-video-downloader` 文件夹中，更新程序时不会丢失。
 
 ## 系统要求和测试状态
 
@@ -67,6 +95,7 @@
   - **Windows：** 已通过自动测试（windows-latest，包括通过 `start.bat` 启动并成功下载视频）。
   - **macOS：** 已通过自动测试（macos-latest），并已在搭载 Apple 芯片的 Mac 上实际使用。
   - **Linux：** 已通过自动测试（ubuntu-latest）。
+- 自动测试还涵盖设置、停止和删除文件，并会下载一段 Bilibili 视频；在 GitHub 的测试主机上，Bilibili 会拒绝普通的 yt-dlp 连接，因此只验证了备用路线（官方网页接口）。普通的 yt-dlp 路线和 Bilibili 登录（1080p 或以上）尚未经过自动测试。
 
 ## 详细说明
 
@@ -89,9 +118,9 @@
 
 ## 使用方法
 
-1. 在抖音、TikTok、YouTube、Facebook 或 X 打开视频，点击“分享”，再选择“复制链接”。
+1. 在抖音、TikTok、YouTube、Bilibili、Facebook 或 X 打开视频，点击“分享”，再选择“复制链接”。
 2. 将链接粘贴到视频下载器的输入框中。可一次粘贴多条，每行一条。
-3. 选择格式（最高画质、兼容 QuickTime 的 H.264、720p 或仅音频 MP3），然后点击“开始下载”。
+3. 选择格式（兼容 QuickTime 的 H.264、最高画质或仅音频 MP3），然后点击“开始下载”。如需限制分辨率，请先点击“⚙ 设置”。
 4. 完成后可点击“播放”，或点击“在 Finder 中显示”（macOS）／“在文件夹中显示”（Windows 和 Linux）。
 5. 如需切换界面语言，请使用页面右上角的语言菜单。
 6. 结束时，关闭终端或命令窗口，或在窗口中按 Control + C。下次使用时，再双击启动文件即可。
@@ -122,6 +151,6 @@
 
 ## 免责声明和许可
 
-本工具仅供个人学习使用。请尊重原作者的著作权，并遵守各视频平台的使用条款。本项目与抖音、TikTok、YouTube、Facebook 或 X 均无任何隶属或官方关系。本软件按“现状”提供，不作任何保证；因使用本工具而导致的任何损失、账号限制或法律责任，均由使用者自行承担。
+本工具仅供个人学习使用。请尊重原作者的著作权，并遵守各视频平台的使用条款。本项目与抖音、TikTok、YouTube、Bilibili、Facebook 或 X 均无任何隶属或官方关系。本软件按“现状”提供，不作任何保证；因使用本工具而导致的任何损失、账号限制或法律责任，均由使用者自行承担。
 
 完整内容请参阅 [DISCLAIMER.md](DISCLAIMER.md)。本项目采用 [MIT License](LICENSE) 授权。
