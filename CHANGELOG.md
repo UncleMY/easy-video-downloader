@@ -53,7 +53,7 @@ All notable changes to this project are recorded here.
 - At most 3 downloads run at once; the download list is cleared when the program restarts (history and settings are kept).
 - The folder-picker windows on Windows and macOS are not tested automatically; Douyin downloads cannot be paused.
 
-## v1.0.0 — 2026-12-08
+## v1.0.0 — 2026-11-17
 
 ### 中文
 - 首個正式版本。
