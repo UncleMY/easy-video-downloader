@@ -21,7 +21,7 @@ shutil.copy(os.path.join(PK, 'icon-256.png'), os.path.join(res, 'icon.png'))
 cmd = [sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--windowed', '--name', NAME,
        '--add-data', f'index.html{SEP}.', '--add-data', f'{os.path.join(res, "icon.png")}{SEP}.',
        '--exclude-module', 'playwright',
-       '--collect-data', 'opencc', '--collect-binaries', 'imageio_ffmpeg',
+       '--collect-data', 'opencc', '--collect-data', 'certifi', '--collect-binaries', 'imageio_ffmpeg',
        '--collect-submodules', 'send2trash', '--hidden-import', 'app']
 if MAC:
     cmd += ['--icon', os.path.join(PK, 'icon.icns'), '--osx-bundle-identifier', 'io.github.unclemy.easy-video-downloader']

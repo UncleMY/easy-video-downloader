@@ -295,6 +295,54 @@ def check_bilibili():
         print(f"::warning::{msg}")
 
 
+# v1.2.1：用戶回報的 Bilibili 連結（有語言前綴 /zh-Hans/ 及追蹤參數、共 3 集）。
+# 只讀取影片資料（不下載）：應整理成標準連結並列出 3 集。網站拒絕連線只算警告；
+# 憑證錯誤（ssl_cert）或沒有整理連結（走了 [generic]）則算失敗。
+BILI_USER_URL = ("https://www.bilibili.com/zh-Hans/video/BV1tK1Pz9EKR/?spm_id_from=333.788.videopod.sections"
+                 "&vd_source=11e662b8325d40ee6793e79c43c0752c")
+BILI_USER_CANON = "https://www.bilibili.com/video/BV1tK1Pz9EKR/"
+
+
+def check_bilibili_user_url():
+    jid, err = start_download(BILI_USER_URL, "h264")
+    if not jid:
+        print(f"::warning::Bilibili user URL could not be queued: {err}")
+        return
+    job = None
+    deadline = time.time() + 150
+    while time.time() < deadline:
+        job = next((j for j in jobs() if j.get("id") == jid), None)
+        if job and job.get("status") in ("pick", "error", "done", "confirm"):
+            break
+        time.sleep(3)
+    if not job:
+        raise SystemExit("Bilibili user URL job disappeared")
+    status = job.get("status")
+    print(f"  user URL -> status={status} url={job.get('url')} route={job.get('route')} code={job.get('error_code')}")
+    if job.get("url") != BILI_USER_CANON and "bilibili.com/video/BV1tK1Pz9EKR" not in (job.get("url") or ""):
+        raise SystemExit(f"URL was not normalised: {job.get('url')}")
+    if status == "error":
+        tech = (job.get("error_tech") or "")
+        if job.get("error_code") == "ssl_cert" or "certificate" in tech.lower():
+            raise SystemExit(f"SSL certificate problem: {tech}")
+        if "[generic]" in tech:
+            raise SystemExit(f"Bilibili URL fell through to the generic extractor: {tech}")
+        print(f"::warning::BILI_USER_URL_NOT_READ code={job.get('error_code')}: {tech[:200]}")
+        return
+    if status == "pick":
+        n = len(job.get("entries") or [])
+        print(f"BILI_PARTS_OK parts={n} route={job.get('route')}")
+        if n != 3:
+            print(f"::warning::expected 3 parts, got {n}")
+        request("POST", f"/pick/{jid}", {"indices": []})   # 不下載，移除這一項
+        return
+    if status == "done":
+        print("BILI_USER_URL_DONE")
+        return
+    request("POST", f"/ctl/{jid}/stop")
+    print(f"::warning::BILI_USER_URL status {status}")
+
+
 # Installer CI: also make sure the bundled yt-dlp + ffmpeg path works (TikTok,
 # then YouTube). Site blocks are only warnings; errors that point at a broken
 # bundle (missing module, crash) fail the test.
@@ -327,6 +375,7 @@ def main():
     check_stop_and_delete()
     downloaded = run_downloads()
     check_bilibili()
+    check_bilibili_user_url()
     if os.environ.get("SMOKE_YTDLP"):
         check_ytdlp()
     if downloaded:

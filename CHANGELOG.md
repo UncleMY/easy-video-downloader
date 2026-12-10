@@ -3,6 +3,28 @@
 本專案的所有重要改動都記錄在這裏。
 All notable changes to this project are recorded here.
 
+## v1.2.1 — 2026-12-10
+
+### 中文
+
+**修正**
+- 修正在 macOS 上（使用 python.org 版 Python 執行原始碼時）貼上 Bilibili 連結會出現「CERTIFICATE_VERIFY_FAILED」而無法讀取影片的問題。原因是下載元件 yt-dlp 在子程序中執行，沒有使用系統的憑證；現在程式啟動時會把憑證檔設為 certifi 提供的憑證（`SSL_CERT_FILE`），並在安裝版中一併附帶。程式本身的連線在系統憑證驗證失敗時，亦會改用 certifi 憑證再試一次。
+- 修正帶有語言前綴（例如 `/zh-Hans/`）及追蹤參數（例如 `spm_id_from`、`vd_source`）的 Bilibili 連結被當作一般網頁處理的問題。現在會先整理成標準連結；手機版（m.bilibili.com）、b23.tv 短連結、合集及活動頁（帶 `bvid`）、番劇連結亦會整理。多集影片（例如分成第一季、第二季、第三季）會列出各集供選擇；連結已指定第幾集（`p=`）時只下載該集。
+
+**改進**
+- 讀取影片資料失敗時，下載記錄不再一直顯示「正在讀取影片資料…」，而是顯示連結，並以「無法讀取影片資料」及一句淺白的原因說明。常見原因（憑證驗證失敗、連不上網站、網站拒絕連線、需要登入或年齡驗證、不支援的連結）有七種語言的說明，技術資料收在「詳情」內，需要時才展開。
+- 改善網站相容性。
+
+### English
+
+**Fixed**
+- Fixed Bilibili links failing with “CERTIFICATE_VERIFY_FAILED” on macOS when running from source with the python.org build of Python. The cause was that yt-dlp runs in a child process that did not use the system certificates. At start-up the app now points `SSL_CERT_FILE` (and related variables) at the certifi bundle, and the installers include it. The app's own connections also retry with the certifi bundle if the system certificate check fails.
+- Fixed Bilibili links with a language prefix (such as `/zh-Hans/`) and tracking parameters (such as `spm_id_from` and `vd_source`) being treated as an ordinary web page. Links are now cleaned up first; mobile (m.bilibili.com) links, b23.tv short links, collection and festival pages (with `bvid`) and bangumi links are handled too. Videos with several parts (for example Season 1, 2 and 3) list their parts to choose from; if the link names a part (`p=`), only that part is downloaded.
+
+**Improved**
+- When reading a video's information fails, the card no longer stays on “Reading video information…”. It shows the link, “Could not read the video information” and a plain reason. Common causes (certificate check failed, cannot reach the site, site refused the connection, sign-in or age verification needed, unsupported link) are explained in all seven languages, and the technical text is tucked behind “Details”.
+- Improved site compatibility.
+
 ## v1.2.0 — 2026-12-10
 
 ### 中文

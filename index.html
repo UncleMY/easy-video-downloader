@@ -46,6 +46,9 @@ button:active{transform:scale(.97)}
 .meta{color:var(--sub);font-size:12px;margin-top:4px}
 .status{font-size:13px;margin-top:6px;font-variant-numeric:tabular-nums}
 .status .sub{color:var(--sub)}
+details.tech{margin-top:4px;padding:0;background:none;border-radius:0;font-size:12px;color:var(--sub)}
+details.tech summary{cursor:pointer;font-size:12px;font-weight:400;user-select:none}
+details.tech pre{margin:4px 0 0;padding:6px 8px;border-radius:8px;background:rgba(127,127,127,.12);white-space:pre-wrap;word-break:break-all;max-height:140px;overflow:auto;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;user-select:text}
 .ok{color:var(--ok)}.err{color:var(--err)}
 .bar{height:6px;background:var(--chip);border-radius:3px;margin-top:6px;overflow:hidden}
 .bar div{height:6px;background:var(--accent);transition:width .4s var(--ease)}
@@ -227,8 +230,15 @@ const I18N={
   "e_login_required": "此影片需要登入帳戶才能觀看，暫不支援。",
   "e_unsupported": "暫不支援此連結，請確認是抖音、TikTok、YouTube、Bilibili、Facebook 或 X 的影片連結。",
   "e_timeout": "網絡連線逾時，請稍後再試。",
+  "details": "詳情",
+  "fetch_failed": "無法讀取影片資料",
+  "retry_login_site": "仍然下載（使用瀏覽器的登入資料）",
+  "e_ssl_cert": "電腦未能驗證網站的安全憑證（SSL），所以連線被中止。請更新本程式；如使用公司或學校網絡，或有防毒軟件監察網絡，請暫時關閉後再試。",
+  "e_network": "連不上網站，請檢查網絡連線後再試。",
+  "e_blocked": "網站暫時拒絕了這次連線（可能因為地區限制或請求太頻繁），請稍後再試。",
+  "e_age_verify": "此網站要求登入或年齡驗證。如你已在瀏覽器完成登入或驗證，可以選擇該瀏覽器，讓本程式臨時讀取其登入資料再試（只用於這次下載，不會儲存或顯示）。",
   "e_douyin_token": "無法取得抖音訪客憑證，請稍後再試。",
-  "e_generic": "下載失敗，請稍後再試。（技術資料：{detail}）",
+  "e_generic": "下載失敗，請稍後再試。如問題持續，請按「詳情」查看技術資料。",
   "e_no_x_login": "在 {b} 找不到 X 的登入資料，請先在 {b} 登入 X 再試。",
   "e_x_sensitive": "此帖子被 X 標為敏感內容，需要登入才能下載。如果還要繼續下載，你的 X 帳號有機會被封。",
   "e_cookie_read": "未能讀取 {b} 的登入資料。{tip}（技術資料：{detail}）",
@@ -383,8 +393,15 @@ const I18N={
   "e_login_required": "此视频需要登录账号才能观看，暂不支持。",
   "e_unsupported": "暂不支持此链接，请确认是抖音、TikTok、YouTube、Bilibili、Facebook 或 X 的视频链接。",
   "e_timeout": "网络连接超时，请稍后再试。",
+  "details": "详情",
+  "fetch_failed": "无法读取视频信息",
+  "retry_login_site": "仍然下载（使用浏览器的登录信息）",
+  "e_ssl_cert": "电脑未能验证网站的安全证书（SSL），所以连接被中止。请更新本程序；如使用公司或学校网络，或有杀毒软件监控网络，请暂时关闭后再试。",
+  "e_network": "连不上网站，请检查网络连接后再试。",
+  "e_blocked": "网站暂时拒绝了这次连接（可能因为地区限制或请求太频繁），请稍后再试。",
+  "e_age_verify": "此网站要求登录或年龄验证。如果你已在浏览器中完成登录或验证，可以选择该浏览器，让本程序临时读取其登录信息后重试（只用于这次下载，不会保存或显示）。",
   "e_douyin_token": "无法获取抖音访客凭证，请稍后再试。",
-  "e_generic": "下载失败，请稍后再试。（技术信息：{detail}）",
+  "e_generic": "下载失败，请稍后再试。如问题持续，请点“详情”查看技术信息。",
   "e_no_x_login": "在 {b} 中找不到 X 的登录信息，请先在 {b} 登录 X 再试。",
   "e_x_sensitive": "此帖子被 X 标记为敏感内容，需要登录才能下载。如果继续下载，你的 X 账号有可能被封禁。",
   "e_cookie_read": "无法读取 {b} 的登录信息。{tip}（技术信息：{detail}）",
@@ -539,8 +556,15 @@ const I18N={
   "e_login_required": "You must sign in to watch this video. This is not supported yet.",
   "e_unsupported": "This link is not supported. Please make sure it is a video link from Douyin, TikTok, YouTube, Bilibili, Facebook or X.",
   "e_timeout": "The network connection timed out. Please try again later.",
+  "details": "Details",
+  "fetch_failed": "Could not read the video information",
+  "retry_login_site": "Download anyway (use the sign-in from your browser)",
+  "e_ssl_cert": "This computer could not verify the website's security certificate (SSL), so the connection was stopped. Please update this app. If you are on a work or school network, or antivirus software is inspecting your connection, turn that off for a moment and try again.",
+  "e_network": "Could not reach the website. Please check your internet connection and try again.",
+  "e_blocked": "The website refused this connection for now (possibly a regional restriction or too many requests). Please try again later.",
+  "e_age_verify": "This website asks you to sign in or verify your age. If you have already done that in your browser, choose that browser and the app will read its sign-in data for this one download (it is not stored or shown).",
   "e_douyin_token": "Could not get guest access from Douyin. Please try again later.",
-  "e_generic": "Download failed. Please try again later. (Technical details: {detail})",
+  "e_generic": "Download failed. Please try again later. If it keeps happening, open \"Details\" for the technical information.",
   "e_no_x_login": "No X sign-in was found in {b}. Please sign in to X in {b} and try again.",
   "e_x_sensitive": "X has marked this post as sensitive, so you must sign in to download it. If you continue, your X account could be banned.",
   "e_cookie_read": "Could not read the sign-in data from {b}. {tip} (Technical details: {detail})",
@@ -695,8 +719,15 @@ const I18N={
   "e_login_required": "この動画は視聴にログインが必要なため、現在は対応していません。",
   "e_unsupported": "このリンクには対応していません。Douyin、TikTok、YouTube、Bilibili、Facebook、X の動画リンクかどうかご確認ください。",
   "e_timeout": "ネットワーク接続がタイムアウトしました。しばらくしてから再度お試しください。",
+  "details": "詳細",
+  "fetch_failed": "動画の情報を読み取れませんでした",
+  "retry_login_site": "それでもダウンロード（ブラウザのログイン情報を使用）",
+  "e_ssl_cert": "このパソコンはサイトのセキュリティ証明書（SSL）を確認できなかったため、接続を中止しました。このアプリを更新してください。会社や学校のネットワーク、またはウイルス対策ソフトが通信を監視している場合は、一時的にオフにして再度お試しください。",
+  "e_network": "サイトに接続できません。インターネット接続を確認して、もう一度お試しください。",
+  "e_blocked": "サイトが今回の接続を拒否しました（地域制限またはアクセスが多すぎる可能性があります）。しばらくしてから再度お試しください。",
+  "e_age_verify": "このサイトはログインまたは年齢確認を求めています。ブラウザで済ませている場合は、そのブラウザを選ぶと、今回のダウンロードに限りログイン情報を読み取って再試行します（保存も表示もされません）。",
   "e_douyin_token": "Douyin のゲスト認証情報を取得できませんでした。しばらくしてから再度お試しください。",
-  "e_generic": "ダウンロードに失敗しました。しばらくしてから再度お試しください。（技術情報：{detail}）",
+  "e_generic": "ダウンロードに失敗しました。しばらくしてから再度お試しください。続く場合は「詳細」で技術情報をご確認ください。",
   "e_no_x_login": "{b} に X のログイン情報が見つかりません。{b} で X にログインしてから、もう一度お試しください。",
   "e_x_sensitive": "この投稿は X によりセンシティブな内容に指定されているため、ダウンロードにはログインが必要です。続行すると、X アカウントが凍結される可能性があります。",
   "e_cookie_read": "{b} のログイン情報を読み取れませんでした。{tip}（技術情報：{detail}）",
@@ -851,8 +882,15 @@ const I18N={
   "e_login_required": "Für dieses Video ist eine Anmeldung nötig. Das wird derzeit nicht unterstützt.",
   "e_unsupported": "Dieser Link wird nicht unterstützt. Bitte prüfen Sie, ob es ein Videolink von Douyin, TikTok, YouTube, Bilibili, Facebook oder X ist.",
   "e_timeout": "Zeitüberschreitung der Netzwerkverbindung. Bitte versuchen Sie es später erneut.",
+  "details": "Details",
+  "fetch_failed": "Videoinformationen konnten nicht gelesen werden",
+  "retry_login_site": "Trotzdem herunterladen (Anmeldung aus dem Browser verwenden)",
+  "e_ssl_cert": "Dieser Computer konnte das Sicherheitszertifikat (SSL) der Website nicht prüfen, deshalb wurde die Verbindung abgebrochen. Bitte aktualisieren Sie diese App. In einem Firmen- oder Schulnetz oder wenn eine Antivirensoftware die Verbindung prüft, schalten Sie dies kurz aus und versuchen Sie es erneut.",
+  "e_network": "Die Website ist nicht erreichbar. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
+  "e_blocked": "Die Website hat diese Verbindung vorerst abgelehnt (möglicherweise wegen einer regionalen Sperre oder zu vieler Anfragen). Bitte versuchen Sie es später erneut.",
+  "e_age_verify": "Diese Website verlangt eine Anmeldung oder Altersprüfung. Haben Sie das im Browser bereits erledigt, wählen Sie diesen Browser; die App liest dessen Anmeldedaten nur für diesen einen Download (nichts wird gespeichert oder angezeigt).",
   "e_douyin_token": "Der Gastzugang von Douyin konnte nicht abgerufen werden. Bitte versuchen Sie es später erneut.",
-  "e_generic": "Download fehlgeschlagen. Bitte versuchen Sie es später erneut. (Technische Details: {detail})",
+  "e_generic": "Download fehlgeschlagen. Bitte versuchen Sie es später erneut. Wenn es weiter auftritt, öffnen Sie „Details“ für die technischen Informationen.",
   "e_no_x_login": "In {b} wurde keine X-Anmeldung gefunden. Bitte melden Sie sich in {b} bei X an und versuchen Sie es erneut.",
   "e_x_sensitive": "X hat diesen Beitrag als sensibel markiert. Zum Herunterladen ist daher eine Anmeldung nötig. Wenn Sie fortfahren, kann Ihr X-Konto gesperrt werden.",
   "e_cookie_read": "Die Anmeldedaten von {b} konnten nicht gelesen werden. {tip} (Technische Details: {detail})",
@@ -1007,8 +1045,15 @@ const I18N={
   "e_login_required": "É preciso fazer login para assistir a este vídeo. Isso ainda não é suportado.",
   "e_unsupported": "Este link não é suportado. Verifique se é um link de vídeo do Douyin, TikTok, YouTube, Bilibili, Facebook ou X.",
   "e_timeout": "A conexão de rede expirou. Tente novamente mais tarde.",
+  "details": "Detalhes",
+  "fetch_failed": "Não foi possível ler as informações do vídeo",
+  "retry_login_site": "Baixar mesmo assim (usar o login do navegador)",
+  "e_ssl_cert": "Este computador não conseguiu verificar o certificado de segurança (SSL) do site, por isso a conexão foi interrompida. Atualize este app. Se estiver numa rede de trabalho ou escola, ou se um antivírus inspeciona a conexão, desative-o por um momento e tente de novo.",
+  "e_network": "Não foi possível acessar o site. Verifique sua conexão com a internet e tente novamente.",
+  "e_blocked": "O site recusou esta conexão por enquanto (possivelmente por restrição regional ou excesso de solicitações). Tente novamente mais tarde.",
+  "e_age_verify": "Este site pede login ou verificação de idade. Se você já fez isso no navegador, escolha esse navegador e o app lerá os dados de login dele só para este download (nada é salvo ou exibido).",
   "e_douyin_token": "Não foi possível obter o acesso de visitante do Douyin. Tente novamente mais tarde.",
-  "e_generic": "Falha no download. Tente novamente mais tarde. (Detalhes técnicos: {detail})",
+  "e_generic": "Falha no download. Tente novamente mais tarde. Se continuar, abra “Detalhes” para ver as informações técnicas.",
   "e_no_x_login": "Nenhum login do X foi encontrado no {b}. Faça login no X pelo {b} e tente novamente.",
   "e_x_sensitive": "O X marcou este post como conteúdo sensível, por isso é preciso fazer login para baixá-lo. Se você continuar, sua conta do X pode ser suspensa.",
   "e_cookie_read": "Não foi possível ler os dados de login do {b}. {tip} (Detalhes técnicos: {detail})",
@@ -1163,8 +1208,15 @@ const I18N={
   "e_login_required": "इस वीडियो को देखने के लिए लॉग इन ज़रूरी है। यह अभी समर्थित नहीं है।",
   "e_unsupported": "यह लिंक समर्थित नहीं है। कृपया जाँचें कि यह Douyin, TikTok, YouTube, Bilibili, Facebook या X का वीडियो लिंक है।",
   "e_timeout": "नेटवर्क कनेक्शन का समय खत्म हो गया। थोड़ी देर बाद फिर से कोशिश करें।",
+  "details": "ब्योरा",
+  "fetch_failed": "वीडियो की जानकारी नहीं पढ़ी जा सकी",
+  "retry_login_site": "फिर भी डाउनलोड करें (ब्राउज़र का लॉग इन इस्तेमाल करें)",
+  "e_ssl_cert": "इस कंप्यूटर से वेबसाइट का सुरक्षा प्रमाणपत्र (SSL) जाँचा नहीं जा सका, इसलिए कनेक्शन रोक दिया गया। कृपया इस ऐप को अपडेट करें। अगर आप ऑफ़िस या स्कूल के नेटवर्क पर हैं, या एंटीवायरस कनेक्शन की जाँच करता है, तो उसे कुछ देर बंद करके फिर कोशिश करें।",
+  "e_network": "वेबसाइट तक नहीं पहुँचा जा सका। कृपया अपना इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।",
+  "e_blocked": "वेबसाइट ने अभी यह कनेक्शन मना कर दिया (हो सकता है क्षेत्र की पाबंदी हो या बहुत ज़्यादा अनुरोध हुए हों)। कृपया थोड़ी देर बाद फिर कोशिश करें।",
+  "e_age_verify": "यह वेबसाइट लॉग इन या उम्र की पुष्टि माँगती है। अगर आपने ब्राउज़र में यह कर लिया है, तो वही ब्राउज़र चुनें; ऐप सिर्फ़ इस एक डाउनलोड के लिए उसका लॉग इन पढ़ेगा (कुछ सेव या दिखाया नहीं जाता)।",
   "e_douyin_token": "Douyin से मेहमान एक्सेस नहीं मिल सका। थोड़ी देर बाद फिर से कोशिश करें।",
-  "e_generic": "डाउनलोड नहीं हो सका। थोड़ी देर बाद फिर से कोशिश करें। (तकनीकी जानकारी: {detail})",
+  "e_generic": "डाउनलोड नहीं हो सका। थोड़ी देर बाद फिर कोशिश करें। अगर बार-बार हो, तो तकनीकी जानकारी के लिए “ब्योरा” खोलें।",
   "e_no_x_login": "{b} में X का लॉग इन नहीं मिला। कृपया पहले {b} में X पर लॉग इन करें, फिर कोशिश करें।",
   "e_x_sensitive": "X ने इस पोस्ट को संवेदनशील कंटेंट के रूप में चिह्नित किया है, इसलिए डाउनलोड के लिए लॉग इन ज़रूरी है। अगर आप आगे बढ़ते हैं, तो आपका X अकाउंट बंद किया जा सकता है।",
   "e_cookie_read": "{b} की लॉग इन जानकारी नहीं पढ़ी जा सकी। {tip} (तकनीकी जानकारी: {detail})",
@@ -1432,8 +1484,10 @@ function statusHTML(j){
     return `<div class="status ok">✓ ${esc(T('done'))}${subs}</div><div class="acts">${btn('ghost',T(isAlbum?'open':'play'),`act('${id}','open')`)}${btn('ghost',reveal,`act('${id}','reveal')`)}<span class="menuw"><button class="ghost small" aria-label="${esc(T('more'))}" title="${esc(T('more'))}" aria-haspopup="menu" aria-expanded="${openMenu===id}" onclick="toggleMenu('${id}',event)">⋯</button>${menu}</span></div>`;
   }
   if(j.status==='error'){
-    let s=`<div class="status err">✕ ${esc(errText(j))}</div><div class="acts">`;
-    if(j.need_login)s+=`<select id="br_${id}" class="small" onchange="localStorage.br=this.value;localStorage.brManual=1">${BR.map(b=>`<option value="${b[0]}"${b[0]===(localStorage.br||BR[0][0])?' selected':''}>${b[1]}</option>`).join('')}</select>${btn('ghost',T('retry_login'),`retryLogin('${id}')`)}`;
+    const head=j.title?'':`<b>${esc(T('fetch_failed'))}</b><br>`;
+    const tech=j.error_tech?`<details class="tech"><summary>${esc(T('details'))}</summary><pre>${esc(j.error_tech)}</pre></details>`:'';
+    let s=`<div class="status err">✕ ${head}${esc(errText(j))}</div>${tech}<div class="acts">`;
+    if(j.need_login)s+=`<select id="br_${id}" class="small" onchange="localStorage.br=this.value;localStorage.brManual=1">${BR.map(b=>`<option value="${b[0]}"${b[0]===(localStorage.br||BR[0][0])?' selected':''}>${b[1]}</option>`).join('')}</select>${btn('ghost',T(j.platform==='X'?'retry_login':'retry_login_site'),`retryLogin('${id}')`)}`;
     else s+=btn('ghost',T('retry'),`ctl('${id}','retry')`);
     return s+btn('ghost',T('remove'),`removeItem('${id}')`)+'</div>';
   }
@@ -1462,6 +1516,7 @@ function statusHTML(j){
     :(j.status==='downloading'?btn('ghost',T('pause'),`ctl('${id}','pause')`):'')+btn('ghost',T('stop'),`ctl('${id}','stop')`);
   return `<div class="status">${line}</div><div class="bar${paused?' paused':''}"><div style="width:${pct}%"></div></div><div class="acts">${buttons}</div>`;
 }
+function shortUrl(u){let t=String(u||'').replace(/^https?:\/\/(www\.)?/,'');try{t=decodeURI(t)}catch(e){}return t.length>80?t.slice(0,77)+'…':t}
 function metaText(j){
   let sz='';
   if(j.status==='done')sz=size(j.size);
@@ -1480,7 +1535,7 @@ function render(){
     if(!n){n=document.createElement('div');n.className='job';n.dataset.id=j.id;n.innerHTML='<div class="thumbw"></div><div class="info"></div>'}
     const th=j.thumb?`<img class="thumb" alt="" src="${esc(j.thumb)}" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`:'<div class="thumb"></div>';
     const tw=n.firstChild;if(tw.dataset.h!==th){tw.innerHTML=th;tw.dataset.h=th}
-    const body=`<div class="title">${esc(j.title||T('loading_title'))}</div><div class="meta">${esc(metaText(j))}</div>${statusHTML(j)}`;
+    const body=`<div class="title">${esc(j.title||(j.status==='error'?shortUrl(j.url):T('loading_title')))}</div><div class="meta">${esc(metaText(j))}</div>${statusHTML(j)}`;
     const inf=n.lastChild;
     if(inf.dataset.h!==body){
       const sel=inf.querySelector('select');const keep=sel&&document.activeElement===sel;

@@ -239,6 +239,9 @@ def selftest():
     r = subprocess.run(evd.YTDLP + ['--version'], capture_output=True, timeout=120)
     print('yt-dlp subprocess rc', r.returncode, r.stdout.decode().strip(), r.stderr.decode('utf-8', 'ignore')[-300:])
     ok &= r.returncode == 0 and bool(r.stdout.strip())
+    ca = os.environ.get('SSL_CERT_FILE')
+    print('SSL_CERT_FILE', ca)
+    ok &= bool(ca) and os.path.isfile(ca)   # yt-dlp 子程序用這個憑證檔驗證 HTTPS
     try:
         import tkinter
         print('tkinter', tkinter.TkVersion)

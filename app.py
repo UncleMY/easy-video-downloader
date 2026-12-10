@@ -1,4 +1,4 @@
-import os, re, json, time, threading, uuid, subprocess, urllib.request, urllib.parse, sys, shutil, signal, glob, hashlib
+import os, re, json, time, threading, uuid, subprocess, urllib.request, urllib.parse, urllib.error, sys, shutil, signal, glob, hashlib, ssl
 
 for _stream in (sys.stdout, sys.stderr):
     try:
@@ -6,12 +6,13 @@ for _stream in (sys.stdout, sys.stderr):
     except Exception:
         pass
 
+_OrigSSLContext = ssl.SSLContext   # truststore 取代 ssl.SSLContext 之前先保留原版，供 certifi 後備使用
 import truststore; truststore.inject_into_ssl()
 from flask import Flask, request, jsonify
 import yt_dlp, imageio_ffmpeg
 from opencc import OpenCC
 
-APP_VERSION = '1.2.0'
+APP_VERSION = '1.2.1'
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 # 安裝版（PyInstaller 打包）：程式檔案在唯讀的安裝資料夾，網頁檔在 _MEIPASS
 FROZEN = bool(getattr(sys, 'frozen', False))
@@ -26,6 +27,67 @@ S2T = OpenCC('s2hk')
 MUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
 DUA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
 TTWID_FILE = os.path.join(DATA_DIR if FROZEN else APP_DIR, 'ttwid.txt')
+
+# ---------- SSL 憑證 / SSL certificates ----------
+# 本程式自己的連線用 truststore（系統憑證庫）。yt-dlp 在子程序中執行，用的是 Python 預設憑證；
+# python.org 版 Python 在 macOS 上沒有安裝憑證時會出現 CERTIFICATE_VERIFY_FAILED，
+# 所以啟動時把 SSL_CERT_FILE 等設為 certifi 憑證檔，子程序會繼承。
+# Our own calls use truststore (OS store). yt-dlp runs in a child process with Python's default
+# certificates, which are missing on python.org builds for macOS, so we point SSL_CERT_FILE and
+# friends at certifi's bundle at start-up; child processes inherit it.
+SYSTEM_CA_CANDIDATES = ('/etc/ssl/cert.pem', '/private/etc/ssl/cert.pem', '/etc/ssl/certs/ca-certificates.crt',
+                        '/etc/pki/tls/certs/ca-bundle.crt')
+
+def find_ca_file():
+    try:
+        import certifi
+        p = certifi.where()
+        if os.path.isfile(p): return p
+    except Exception:
+        pass
+    for p in SYSTEM_CA_CANDIDATES:
+        if os.path.isfile(p): return p
+    return None
+
+CA_FILE = find_ca_file()
+
+def setup_certs(environ=None, ca_file=None):
+    """把 SSL_CERT_FILE、REQUESTS_CA_BUNDLE、CURL_CA_BUNDLE 指向憑證檔（用戶已自行設定有效檔案時不覆蓋）。傳回使用的檔案。"""
+    env = os.environ if environ is None else environ
+    ca = ca_file or CA_FILE
+    used = None
+    for k in ('SSL_CERT_FILE', 'REQUESTS_CA_BUNDLE', 'CURL_CA_BUNDLE'):
+        cur = env.get(k)
+        if cur and os.path.isfile(cur):
+            used = used or cur
+        elif ca:
+            env[k] = ca; used = used or ca
+    return used
+
+setup_certs()
+
+def _certifi_context():
+    c = _OrigSSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    c.check_hostname = True; c.verify_mode = ssl.CERT_REQUIRED
+    c.load_verify_locations(cafile=CA_FILE)
+    return c
+
+def _is_cert_error(e):
+    r = getattr(e, 'reason', e)
+    return isinstance(r, ssl.SSLCertVerificationError) or 'CERTIFICATE_VERIFY_FAILED' in str(e)
+
+def urlopen(req, timeout=30):
+    """urllib.request.urlopen；系統憑證驗證失敗時，改用 certifi 憑證再試一次。"""
+    try:
+        return urllib.request.urlopen(req, timeout=timeout)
+    except (urllib.error.URLError, ssl.SSLError) as e:
+        if CA_FILE and _is_cert_error(e):
+            return urllib.request.urlopen(req, timeout=timeout, context=_certifi_context())
+        raise
+
+def urlretrieve(url, dest):
+    with urlopen(urllib.request.Request(url, headers={'User-Agent': DUA}), timeout=60) as r, open(dest, 'wb') as f:
+        shutil.copyfileobj(r, f)
 app = Flask(__name__)
 jobs = {}
 CTRL = {}            # 每個工作的控制資料（子程序、暫停／停止要求），不會傳到網頁
@@ -167,7 +229,60 @@ def platform_of(url):
     if re.search(r'(^|//|\.)(bilibili\.com|b23\.tv|bili2233\.cn)(/|$)', url): return 'Bilibili'
     if 'facebook.com' in url or 'fb.watch' in url or 'fb.com' in url: return 'Facebook'
     if re.search(r'(^|//|\.)(x|twitter)\.com/', url): return 'X'
+    if re.search(r'(^|//|\.)pornhub(premium)?\.(com|net|org)(/|$)', url, re.I): return 'Pornhub'
     return '其他'
+
+# ---------- 連結整理 / URL clean-up ----------
+BILI_LOCALE_RE = re.compile(r'^/[a-z]{2,3}(?:-[A-Za-z]{2,4})?(?=/(?:video|bangumi|festival|list|medialist|cheese|s|opus|v|read)(?:/|$))')
+
+def _bili_video_url(bvid=None, aid=None, p=None):
+    ident = bvid or f'av{aid}'
+    return f'https://www.bilibili.com/video/{ident}/' + (f'?p={p}' if p else '')
+
+def normalize_bilibili(url):
+    """整理 Bilibili 連結：去掉語言前綴（/zh-Hans/）、追蹤參數，手機版轉為網頁版，只保留分集 p。"""
+    try:
+        u = urllib.parse.urlsplit(url.strip())
+    except ValueError:
+        return url
+    host = (u.hostname or '').lower()
+    if not (host == 'bilibili.com' or host.endswith('.bilibili.com')):
+        return url
+    path = BILI_LOCALE_RE.sub('', u.path)
+    path = re.sub(r'^/s/video/', '/video/', path)       # 分享連結 /s/video/BV…
+    q = urllib.parse.parse_qs(u.query)
+    p = None
+    try:
+        p = int((q.get('p') or [''])[0]) or None
+    except ValueError:
+        pass
+    m = re.match(r'^/video/(BV[0-9A-Za-z]{10})(?:/|$)', path, re.I)
+    if m: return _bili_video_url(bvid=m.group(1), p=p)
+    m = re.match(r'^/video/av(\d+)(?:/|$)', path, re.I)
+    if m: return _bili_video_url(aid=m.group(1), p=p)
+    if re.match(r'^/(festival|list|medialist)(/|$)', path):   # 合集、活動頁、稍後再看：帶 bvid 參數
+        b = (q.get('bvid') or [''])[0]
+        if re.fullmatch(r'BV[0-9A-Za-z]{10}', b, re.I): return _bili_video_url(bvid=b, p=p)
+    m = re.match(r'^/bangumi/play/((?:ep|ss)\d+)', path)
+    if m: return f'https://www.bilibili.com/bangumi/play/{m.group(1)}'
+    m = re.match(r'^/cheese/play/((?:ep|ss)\d+)', path)
+    if m: return f'https://www.bilibili.com/cheese/play/{m.group(1)}'
+    return url
+
+def resolve_short_url(url):
+    """b23.tv、bili2233.cn 短連結：跟隨轉址取得真正連結。"""
+    if not re.search(r'//(b23\.tv|bili2233\.cn)/', url): return url
+    try:
+        return urlopen(urllib.request.Request(url, headers={'User-Agent': DUA}), timeout=30).geturl()
+    except Exception:
+        return url
+
+def normalize_url(url, resolve=False):
+    """整理用戶貼上的連結。resolve=True 時會連網展開短連結。"""
+    url = (url or '').strip()
+    if resolve: url = resolve_short_url(url)
+    if platform_of(url) == 'Bilibili': return normalize_bilibili(url)
+    return url
 
 def clean_title(t, vid):
     t = S2T.convert(t or '')
@@ -197,8 +312,12 @@ ERR_ZH = {
     'bad_folder': '未能使用此資料夾：{detail}',
     'no_entries': '找不到可下載的集數。',
     'timeout': '網絡連線逾時，請稍後再試。',
+    'ssl_cert': '電腦未能驗證網站的安全憑證（SSL），所以連線被中止。請更新本程式；如使用公司或學校網絡，或有防毒軟件監察網絡，請暫時關閉後再試。',
+    'network': '連不上網站，請檢查網絡連線後再試。',
+    'blocked': '網站暫時拒絕了這次連線（可能因為地區限制或請求太頻繁），請稍後再試。',
+    'age_verify': '此網站要求登入或年齡驗證。如你已在瀏覽器完成登入或驗證，可以選擇該瀏覽器，讓本程式臨時讀取其登入資料再試（只用於這次下載，不會儲存或顯示）。',
     'douyin_token': '無法取得抖音訪客憑證，請稍後再試。',
-    'generic': '下載失敗，請稍後再試。（技術資料：{detail}）',
+    'generic': '下載失敗，請稍後再試。如問題持續，請按「詳情」查看技術資料。',
     'no_x_login': '在 {b} 找不到 X 的登入資料，請先在 {b} 登入 X 再試。',
     'x_sensitive': '此帖子被 X 標為敏感內容，需要登入才能下載。如果還要繼續下載，你的 X 帳號有機會被封。',
     'cookie_read': '未能讀取 {b} 的登入資料。{tip_text}（技術資料：{detail}）',
@@ -215,28 +334,49 @@ def err_info(code, **params):
     params = {k: v for k, v in params.items() if k != 'tip_text'}
     return dict(error=zh, error_code=code, error_params=params)
 
-def friendly_info(err):
+SSL_NEEDLES = ('certificate_verify_failed', 'certificate verify failed', 'sslcertverificationerror',
+               'unable to get local issuer certificate', 'self-signed certificate', 'self signed certificate')
+NETWORK_NEEDLES = ('name or service not known', 'nodename nor servname', 'getaddrinfo failed', 'temporary failure in name resolution',
+                   'network is unreachable', 'no route to host', 'connection refused', 'connection reset', 'connection aborted',
+                   'remote end closed', 'failed to resolve', 'no address associated', 'unable to connect to proxy',
+                   'errno 8]', 'errno 11001]', 'errno 101]', 'errno 111]', 'errno 104]', 'errno 54]', 'urlopen error')
+BLOCKED_NEEDLES = ('http error 403', '403: forbidden', 'http error 429', 'too many requests', 'http error 451', 'http error 412',
+                   '412: precondition')
+GEO_NEEDLES = ('in your country', 'geo restrict', 'geo-restrict', 'geo-block', 'blocked it in your', 'blocked in your')
+AGE_NEEDLES = ('age verification', 'verify your age', 'age-verification', 'verify you are', 'age gate', 'age-gate',
+               'over 18', 'adults only', 'must be 18')
+
+def classify_error(err):
+    """把 yt-dlp／網絡錯誤文字歸類為錯誤代碼；傳回 (code, params)。"""
     err = strip_ansi(err)
     e = err.lower()
-    if 'confirm you' in e and 'not a bot' in e:
-        return err_info('yt_bot')
-    if 'private' in e or '私密' in err: return err_info('private')
-    if 'not available' in e or 'unavailable' in e or 'removed' in e or '已刪除' in err: return err_info('not_found')
-    if 'age-restricted' in e or 'age restricted' in e or 'confirm your age' in e:
-        return err_info('login_required')
+    if 'NO_BILI_LOGIN' in err: return 'no_bili_login', dict(b=err.split('NO_BILI_LOGIN:')[-1].strip()[:20] or 'Chrome')
+    if any(k in e for k in SSL_NEEDLES): return 'ssl_cert', {}
+    if 'confirm you' in e and 'not a bot' in e: return 'yt_bot', {}
+    if 'DOUYIN_TOKEN' in err or '抖音訪客憑證' in err: return 'douyin_token', {}
+    if '412' in err and 'bilibili' in e: return 'bili_blocked', {}
+    if any(k in e for k in AGE_NEEDLES): return 'age_verify', {}
+    if 'private' in e or '私密' in err: return 'private', {}
+    if 'unsupported url' in e: return 'unsupported', {}
+    if any(k in e for k in GEO_NEEDLES): return 'blocked', {}
+    if 'not available' in e or 'unavailable' in e or 'removed' in e or '已刪除' in err: return 'not_found', {}
+    if 'age-restricted' in e or 'age restricted' in e or 'confirm your age' in e: return 'login_required', {}
     if re.search(r'(please |you must |need(?:s|ed)? to )?(log ?in|sign in)( to (view|watch|continue|access))?', e) and 'bot' not in e:
         # only treat clear login walls, not every occurrence of "sign in"
         if any(k in e for k in ('please sign in', 'please log in', 'sign in to view', 'sign in to watch',
                                  'sign in to continue', 'sign in to access', 'login required',
                                  'log in required', 'you must sign in', 'you must log in',
-                                 'need to sign in', 'need to log in', 'requires login', 'requires sign-in')):
-            return err_info('login_required')
-    if 'NO_BILI_LOGIN' in err: return err_info('no_bili_login', b=err.split('NO_BILI_LOGIN:')[-1].strip()[:20] or 'Chrome')
-    if '412' in err and 'bilibili' in e: return err_info('bili_blocked')
-    if 'DOUYIN_TOKEN' in err or '抖音訪客憑證' in err: return err_info('douyin_token')
-    if 'unsupported url' in e: return err_info('unsupported')
-    if 'timed out' in e or 'timeout' in e or 'urlopen' in e: return err_info('timeout')
-    return err_info('generic', detail=err[:160])
+                                 'need to sign in', 'need to log in', 'requires login', 'requires sign-in',
+                                 'registered users', 'members only', 'premium')):
+            return 'login_required', {}
+    if 'timed out' in e or 'timeout' in e: return 'timeout', {}
+    if any(k in e for k in NETWORK_NEEDLES): return 'network', {}
+    if any(k in e for k in BLOCKED_NEEDLES): return 'blocked', {}
+    return 'generic', dict(detail=err[:160])
+
+def friendly_info(err):
+    code, params = classify_error(err)
+    return err_info(code, **params)
 
 def friendly(err):
     return friendly_info(err)['error']
@@ -250,7 +390,7 @@ def get_ttwid(url, fresh=False):
         tt = None
         try:
             body = json.dumps({"region":"cn","aid":1768,"needFid":False,"service":"www.ixigua.com","migrate_info":{"ticket":"","source":"node"},"cbUrlProtocol":"https","union":True}).encode()
-            r = urllib.request.urlopen(urllib.request.Request('https://ttwid.bytedance.com/ttwid/union/register/', data=body, headers={'Content-Type':'application/json','User-Agent':MUA}), timeout=20)
+            r = urlopen(urllib.request.Request('https://ttwid.bytedance.com/ttwid/union/register/', data=body, headers={'Content-Type':'application/json','User-Agent':MUA}), timeout=20)
             for h in r.headers.get_all('Set-Cookie') or []:
                 m = re.match(r'ttwid=([^;]+)', h)
                 if m: tt = m.group(1)
@@ -489,7 +629,7 @@ def frozen_update(latest, info):
     target = os.path.join(YTDLP_DIR, latest)
     tmp = tempfile.mkdtemp(prefix='new-', dir=YTDLP_DIR)
     try:
-        r = urllib.request.urlopen(urllib.request.Request(whl['url'], headers={'User-Agent': 'easy-video-downloader'}), timeout=120)
+        r = urlopen(urllib.request.Request(whl['url'], headers={'User-Agent': 'easy-video-downloader'}), timeout=120)
         data = r.read()
         if hashlib.sha256(data).hexdigest() != (whl.get('digests') or {}).get('sha256'): return False
         fn = os.path.join(tmp, 'w.whl')
@@ -521,7 +661,7 @@ def auto_update():
         if os.environ.get('EVD_NO_UPDATE') or not (in_venv or FROZEN):
             UPDATE['state'] = 'skipped'; return
         UPDATE['state'] = 'checking'
-        r = urllib.request.urlopen(urllib.request.Request('https://pypi.org/pypi/yt-dlp/json', headers={'User-Agent': 'easy-video-downloader'}), timeout=20)
+        r = urlopen(urllib.request.Request('https://pypi.org/pypi/yt-dlp/json', headers={'User-Agent': 'easy-video-downloader'}), timeout=20)
         info = json.load(r)
         latest = info['info']['version']
         UPDATE['latest'] = latest
@@ -631,7 +771,7 @@ def stream_to(url, fn, job, headers, size_check=True, offset=0, overall=0):
     r = None; last = None
     for u in urls:
         try:
-            r = urllib.request.urlopen(urllib.request.Request(u, headers=h), timeout=60); break
+            r = urlopen(urllib.request.Request(u, headers=h), timeout=60); break
         except Exception as e:
             last = e
     if r is None: raise last
@@ -665,14 +805,14 @@ class NeedConfirm(Exception):
 
 def douyin_info(url):
     if not re.search(r'/(video|note|slides)/\d+', url) and 'modal_id' not in url:
-        url = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': MUA}), timeout=30).geturl()
+        url = urlopen(urllib.request.Request(url, headers={'User-Agent': MUA}), timeout=30).geturl()
     m = re.search(r'/(video|note|slides)/(\d+)', url) or re.search(r'modal_id=(\d+)', url)
     if not m: raise Exception('Unsupported URL')
     vid = m.groups()[-1]; kind = 'note' if ('note' in url or 'slides' in url) else 'video'
     for fresh in (False, True):
         tt = get_ttwid(url, fresh)
         req = urllib.request.Request(f'https://www.iesdouyin.com/share/{kind}/{vid}/', headers={'User-Agent': MUA, 'Cookie': 'ttwid=' + tt})
-        html = urllib.request.urlopen(req, timeout=30).read().decode('utf8', 'ignore')
+        html = urlopen(req, timeout=30).read().decode('utf8', 'ignore')
         mm = re.search(r'window\._ROUTER_DATA\s*=\s*(\{.*?\})</script>', html, re.S)
         if mm:
             d = json.loads(mm.group(1))
@@ -702,7 +842,7 @@ def douyin_download(job):
             check_ctrl(jid)
             out = os.path.join(base, f'{k+1:02d}.jpg')
             if not os.path.exists(out):
-                urllib.request.urlretrieve(im['url_list'][0], out + '.part'); os.replace(out + '.part', out)
+                urlretrieve(im['url_list'][0], out + '.part'); os.replace(out + '.part', out)
             set_progress(job, k + 1, len(imgs))
         job.update(status='done', file=base, kind='圖集', kind_code='album', note=f'共 {len(imgs)} 張圖片', image_count=len(imgs), progress=100); return
     vurl = v['play_addr']['url_list'][0].replace('playwm', 'play')
@@ -724,7 +864,7 @@ def bili_cookie_header(job):
     parts = {}
     if not _bili_buvid.get('b3'):
         try:
-            r = urllib.request.urlopen(urllib.request.Request('https://api.bilibili.com/x/frontend/finger/spi', headers={'User-Agent': DUA}), timeout=20)
+            r = urlopen(urllib.request.Request('https://api.bilibili.com/x/frontend/finger/spi', headers={'User-Agent': DUA}), timeout=20)
             d = json.load(r)['data']; _bili_buvid['b3'] = d['b_3']; _bili_buvid['b4'] = d['b_4']
         except Exception:
             pass
@@ -746,7 +886,7 @@ def bili_cookie_header(job):
 def bili_api(path, job, params):
     q = urllib.parse.urlencode(params)
     h = {'User-Agent': DUA, 'Referer': 'https://www.bilibili.com/', 'Cookie': job.setdefault('_bili_cookie', bili_cookie_header(job))}
-    r = urllib.request.urlopen(urllib.request.Request(f'https://api.bilibili.com{path}?{q}', headers=h), timeout=30)
+    r = urlopen(urllib.request.Request(f'https://api.bilibili.com{path}?{q}', headers=h), timeout=30)
     d = json.load(r)
     if d.get('code') != 0:
         if d.get('code') in (-404, 62002, 62004): raise Exception('not available')
@@ -754,8 +894,7 @@ def bili_api(path, job, params):
     return d['data']
 
 def bili_parse(url):
-    if re.search(r'//(b23\.tv|bili2233\.cn)/', url):
-        url = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': DUA}), timeout=30).geturl()
+    url = normalize_url(url, resolve=True)
     m = re.search(r'(BV[0-9A-Za-z]{10})', url)
     a = re.search(r'/video/av(\d+)', url)
     if not m and not a: raise Exception('Unsupported URL')
@@ -844,7 +983,7 @@ def bili_subs_api(job):
         if not u: continue
         if u.startswith('//'): u = 'https:' + u
         try:
-            body = json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': DUA, 'Referer': 'https://www.bilibili.com/'}), timeout=30)).get('body') or []
+            body = json.load(urlopen(urllib.request.Request(u, headers={'User-Agent': DUA, 'Referer': 'https://www.bilibili.com/'}), timeout=30)).get('body') or []
         except Exception:
             continue
         fn = f'{job["_base"]}.{s.get("lan") or "sub"}.srt'
@@ -880,7 +1019,7 @@ def cookie_args(job):
     if job.get('use_login'):
         allowed = browsers_for_os()
         b = job.get('browser') if job.get('browser') in allowed else default_browser()
-        prof = find_x_profile(b) if b not in ('safari', 'firefox') else None
+        prof = find_x_profile(b) if (b not in ('safari', 'firefox') and job.get('platform') == 'X') else None
         return ['--cookies-from-browser', b + (f':{prof}' if prof else '')]
     if job.get('bili_login'):
         b = job.get('browser') or SETTINGS['bili_browser']
@@ -1005,6 +1144,7 @@ def public(job):
 
 def new_job(url, mode, **extra):
     jid = uuid.uuid4().hex[:8]
+    url = normalize_url(url)
     plat = platform_of(url)
     j = dict(id=jid, url=url, platform=plat, mode=mode, status='queued', progress=0, created=time.time(),
              resolution=SETTINGS['resolution'], subs=SETTINGS['subs'])
@@ -1020,6 +1160,8 @@ def start(jid):
     threading.Thread(target=run_job, args=(jid, c['gen']), daemon=True).start()
 
 def probe(job):
+    if job['platform'] == 'Bilibili' and re.search(r'//(b23\.tv|bili2233\.cn)/', job['url']):
+        job['url'] = normalize_url(job['url'], resolve=True)   # 短連結先展開
     if job['platform'] == 'Bilibili':
         job['route'] = 'web-api' if job.get('_bili_api') else 'yt-dlp'   # 供測試記錄使用的下載方式
     if job['platform'] == '抖音':
@@ -1114,7 +1256,15 @@ def _run(job):
     drop_info(job)
     history_add(job)
 
+LOGIN_SITES = ('X', 'Pornhub')   # 可讓用戶選擇「使用瀏覽器登入資料」重試的網站
+
 def handle_error(job, e):
+    _handle_error(job, e)
+    if job.get('status') == 'error':
+        t = strip_ansi(e).strip()
+        job['error_tech'] = t[:600]   # 網頁只在「詳情」中顯示
+
+def _handle_error(job, e):
     err = strip_ansi(e); el = err.lower()
     job.update(speed=None, eta=None)
     if 'NO_ENTRIES' in err:
@@ -1132,6 +1282,8 @@ def handle_error(job, e):
         if job.get('bili_login'):
             job.update(status='error', **err_info('cookie_read', b=n, tip='', tip_text='', detail=err[:120])); return
         job.update(status='error', **err_info('cookie_read', b=n, tip=login_tip_code(b), tip_text=login_tip(b), detail=err[:120]))
+    elif job['platform'] == 'Pornhub' and not job.get('use_login') and classify_error(err)[0] in ('age_verify', 'login_required', 'blocked'):
+        job.update(status='error', need_login=True, **err_info('age_verify'))
     else:
         job.update(status='error', **friendly_info(err))
 
@@ -1279,13 +1431,13 @@ def download():
 @app.route('/retry_login/<jid>', methods=['POST'])
 def retry_login(jid):
     old = jobs.get(jid)
-    if not old or old.get('platform') != 'X': return 'no', 404
+    if not old or old.get('platform') not in LOGIN_SITES: return 'no', 404
     old['need_login'] = False
     allowed = browsers_for_os()
     b = (request.json or {}).get('browser') if request.is_json else None
     if b not in allowed: b = default_browser()
     j = new_job(old['url'], old['mode'], use_login=True, browser=b, lang=old.get('lang'))
-    j['platform'] = 'X'
+    j['platform'] = old['platform']
     start(j['id'])
     return jsonify(id=j['id'])
 
